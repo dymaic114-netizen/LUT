@@ -48,6 +48,7 @@ lib/
 │   ├── models/
 │   │   ├── preset_type.dart
 │   │   ├── camera_params.dart
+│   │   ├── style_params.dart
 │   │   ├── preset_notes.dart
 │   │   └── preset_card.dart
 │   └── repositories/
@@ -133,7 +134,7 @@ lib/
 
 - `Id id = Isar.autoIncrement` — 内部索引
 - `String uuid` — 业务层唯一标识，带 `@Index(unique: true, replace: true)`
-- `CameraParams` / `PresetNotes` — `@embedded` 嵌套对象
+- `CameraParams` / `StyleParams` / `PresetNotes` — `@embedded` 嵌套对象
 - `@embedded` 类**手写** `toMap()` / `fromMap()`，不使用 freezed、json_serializable 或 isar_generator
 - 单预设标签上限 10 个，保存时自动 `trim()` + 去重
 
@@ -238,10 +239,16 @@ lib/
 ## 小米预设包 (Phase 2)
 
 - ZIP 命名：`{Type}_{author}_{timestamp}_{displayName}.zip`
-- XML 文件必须位于 ZIP 根目录
+- **数据载体为空文件名**：ZIP 内所有文件均为 0 字节，参数编码在 `p_pref_{key}_{value}` 文件名中
+- **无 XML 文件**：与早期文档假设不同
+- **版本标识**：`v_2` = Style，`v_3` = Manual
+- **快门单位为纳秒**（int），需通过 `XiaomiShutterConverter` 转换
+- **Style 参数非 Style 专属**：Manual 类型 (v_3) 同时包含相机参数和 Style 参数
+- Style 参数范围：-100 ~ +100（tone/colorTemp/colorTone/vibrance/texture）
 - `Manual_` / `Style_` 前缀不可删除
-- 浮点数统一保留 2 位小数
+- 浮点数保留 1 位小数（aperture/exposureValue/zoomRetain）
 - 必选字段无值时使用安全默认值
+- 未知键安全忽略（`XiaomiPrefKey` 枚举白名单）
 
 ## 开发阶段
 
@@ -249,5 +256,5 @@ lib/
 |-------|------|------|
 | Phase 1 | MVP：EXIF 解析 + 预设 CRUD + 标签管理 + 参数复制 + 长图导出 | 当前 |
 | Phase 1.5 | 稳定化：Crashlytics 接入 + 性能优化 | 待定 |
-| Phase 2 | 小米深度适配：XML 映射 + ZIP 打包 + 一键导入 | 待定 |
+| Phase 2 | 小米深度适配：文件名编码映射 + ZIP 打包 + 一键导入 | 待定 |
 | Phase 3 | 体验优化：LUT 渲染预览 + 更多模板 + 引导 | 待定 |

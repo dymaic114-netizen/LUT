@@ -2,6 +2,7 @@ import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
+import 'package:camera_param_carrier/domain/models/style_params.dart';
 import 'package:isar/isar.dart';
 
 part 'preset_card_isar.g.dart';
@@ -124,6 +125,56 @@ class PresetNotesIsar {
       );
 }
 
+@embedded
+class StyleParamsIsar {
+  StyleParamsIsar({
+    this.tone,
+    this.colorTemp,
+    this.colorTone,
+    this.vibrance,
+    this.texture,
+  });
+
+  int? tone;
+  int? colorTemp;
+  int? colorTone;
+  int? vibrance;
+  int? texture;
+
+  StyleParams toDomain() => StyleParams(
+        tone: tone,
+        colorTemp: colorTemp,
+        colorTone: colorTone,
+        vibrance: vibrance,
+        texture: texture,
+      );
+
+  static StyleParamsIsar fromDomain(StyleParams params) => StyleParamsIsar(
+        tone: params.tone,
+        colorTemp: params.colorTemp,
+        colorTone: params.colorTone,
+        vibrance: params.vibrance,
+        texture: params.texture,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'tone': tone,
+        'colorTemp': colorTemp,
+        'colorTone': colorTone,
+        'vibrance': vibrance,
+        'texture': texture,
+      };
+
+  static StyleParamsIsar fromMap(Map<String, dynamic> map) =>
+      StyleParamsIsar(
+        tone: map['tone'] as int?,
+        colorTemp: map['colorTemp'] as int?,
+        colorTone: map['colorTone'] as int?,
+        vibrance: map['vibrance'] as int?,
+        texture: map['texture'] as int?,
+      );
+}
+
 @collection
 class PresetCardIsar {
   PresetCardIsar();
@@ -149,6 +200,8 @@ class PresetCardIsar {
 
   CameraParamsIsar? parameters;
 
+  StyleParamsIsar? styleParams;
+
   PresetNotesIsar? notes;
 
   String? lutFilePath;
@@ -166,6 +219,7 @@ extension PresetCardIsarX on PresetCardIsar {
         sampleImagePath: sampleImagePath,
         thumbnailPath: thumbnailPath,
         parameters: parameters?.toDomain(),
+        styleParams: styleParams?.toDomain(),
         notes: notes?.toDomain(),
         lutFilePath: lutFilePath,
       );
@@ -180,6 +234,7 @@ extension PresetCardIsarX on PresetCardIsar {
         'sampleImagePath': sampleImagePath,
         'thumbnailPath': thumbnailPath,
         'parameters': parameters?.toMap(),
+        'styleParams': styleParams?.toMap(),
         'notes': notes?.toMap(),
         'lutFilePath': lutFilePath,
       };
@@ -198,6 +253,10 @@ extension PresetCardIsarX on PresetCardIsar {
     if (map['parameters'] != null) {
       isar.parameters =
           CameraParamsIsar.fromMap(map['parameters'] as Map<String, dynamic>);
+    }
+    if (map['styleParams'] != null) {
+      isar.styleParams =
+          StyleParamsIsar.fromMap(map['styleParams'] as Map<String, dynamic>);
     }
     if (map['notes'] != null) {
       isar.notes =

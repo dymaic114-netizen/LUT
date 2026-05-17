@@ -1,6 +1,7 @@
 import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
+import 'package:camera_param_carrier/domain/models/style_params.dart';
 
 class PresetCard {
   PresetCard({
@@ -14,6 +15,7 @@ class PresetCard {
     this.sampleImagePath,
     this.thumbnailPath,
     this.parameters,
+    this.styleParams,
     this.notes,
     this.lutFilePath,
   });
@@ -30,6 +32,7 @@ class PresetCard {
   final String? sampleImagePath;
   final String? thumbnailPath;
   final CameraParams? parameters;
+  final StyleParams? styleParams;
   final PresetNotes? notes;
   final String? lutFilePath;
 
@@ -44,6 +47,7 @@ class PresetCard {
     Object? sampleImagePath = _unset,
     Object? thumbnailPath = _unset,
     Object? parameters = _unset,
+    Object? styleParams = _unset,
     Object? notes = _unset,
     Object? lutFilePath = _unset,
   }) =>
@@ -63,6 +67,9 @@ class PresetCard {
             : thumbnailPath as String?,
         parameters:
             parameters == _unset ? this.parameters : parameters as CameraParams?,
+        styleParams: styleParams == _unset
+            ? this.styleParams
+            : styleParams as StyleParams?,
         notes: notes == _unset ? this.notes : notes as PresetNotes?,
         lutFilePath:
             lutFilePath == _unset ? this.lutFilePath : lutFilePath as String?,

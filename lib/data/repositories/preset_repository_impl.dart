@@ -21,6 +21,9 @@ PresetCardIsar _toIsar(PresetCard card, {bool isNew = false}) {
   if (card.parameters != null) {
     isar.parameters = CameraParamsIsar.fromDomain(card.parameters!);
   }
+  if (card.styleParams != null) {
+    isar.styleParams = StyleParamsIsar.fromDomain(card.styleParams!);
+  }
   if (card.notes != null) {
     isar.notes = PresetNotesIsar.fromDomain(card.notes!);
   }
