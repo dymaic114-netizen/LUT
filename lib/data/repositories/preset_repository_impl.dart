@@ -4,10 +4,11 @@ import 'package:camera_param_carrier/data/models/preset_card_isar.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
 import 'package:camera_param_carrier/domain/repositories/preset_repository.dart';
+import 'package:isar/isar.dart';
 
-PresetCardIsar _toIsar(PresetCard card) {
+PresetCardIsar _toIsar(PresetCard card, {bool isNew = false}) {
   final isar = PresetCardIsar()
-    ..id = card.id
+    ..id = isNew ? Isar.autoIncrement : card.id
     ..uuid = card.uuid
     ..name = card.name
     ..typeIndex = card.type.index
@@ -67,7 +68,7 @@ class PresetRepositoryImpl implements PresetRepository {
       updatedAt: now,
     );
 
-    final isarId = await _isarDs.put(_toIsar(updated));
+    final isarId = await _isarDs.put(_toIsar(updated, isNew: true));
     return updated.copyWith(id: isarId);
   }
 
@@ -81,11 +82,18 @@ class PresetRepositoryImpl implements PresetRepository {
     if (oldCard != null &&
         card.sampleImagePath != null &&
         card.sampleImagePath != oldCard.sampleImagePath) {
-      final thumbPath = await _fileDs.generateThumbnail(
+      final copiedPath = await _fileDs.copyToAppDir(
         card.sampleImagePath!,
         card.uuid,
       );
-      updated = updated.copyWith(thumbnailPath: thumbPath);
+      final thumbPath = await _fileDs.generateThumbnail(
+        copiedPath,
+        card.uuid,
+      );
+      updated = updated.copyWith(
+        sampleImagePath: copiedPath,
+        thumbnailPath: thumbPath,
+      );
     }
 
     await _isarDs.put(_toIsar(updated));

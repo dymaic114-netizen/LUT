@@ -117,14 +117,14 @@ class _HomePageState extends ConsumerState<HomePage>
                 ),
               ),
               data: (presets) => presets.isEmpty
-                  ? _EmptyState(onExtract: () => context.go('/extract'))
+                  ? _EmptyState(onExtract: () => context.push('/extract'))
                   : _PresetGrid(presets: presets),
             ),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.go('/extract'),
+        onPressed: () => context.push('/extract'),
         child: const Icon(Icons.add),
       ),
     );
@@ -151,7 +151,7 @@ class _PresetGrid extends StatelessWidget {
         final preset = presets[index];
         return PresetCardWidget(
           preset: preset,
-          onTap: (_) => context.go('/preset/${preset.uuid}'),
+          onTap: (_) => context.push('/preset/${preset.uuid}'),
         );
       },
     );
