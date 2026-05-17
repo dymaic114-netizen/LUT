@@ -1,0 +1,47 @@
+name: camera_param_carrier
+description: "摄影参数搬运工 — 跨平台摄影参数管理与预设工具"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  go_router: ^14.0.0
+
+  isar: ^3.1.0
+  isar_flutter_libs: ^3.1.0
+
+  native_exif: ^0.7.0
+  image_picker: ^1.1.0
+  image_gallery_saver: ^2.0.0
+  path_provider: ^2.1.0
+  share_plus: ^10.0.0
+  uuid: ^4.5.0
+  archive: ^4.0.0
+
+  freezed_annotation: ^2.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  riverpod_generator: ^2.4.0
+  build_runner: ^2.4.0
+  freezed: ^2.5.0
+  mocktail: ^1.0.0
+
+flutter:
+  uses-material-design: true
+
+  shaders:
+    - shaders/lut_preview.frag
