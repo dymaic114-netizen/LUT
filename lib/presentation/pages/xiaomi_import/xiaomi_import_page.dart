@@ -106,6 +106,9 @@ class _XiaomiImportPageState extends ConsumerState<XiaomiImportPage> {
       return;
     }
 
+    final confirmed = await _showImportSummary(context, selected);
+    if (!confirmed || !mounted) return;
+
     final count = await ref
         .read(xiaomiImportProvider.notifier)
         .importSelected(selected);
@@ -115,6 +118,99 @@ class _XiaomiImportPageState extends ConsumerState<XiaomiImportPage> {
       SnackBar(content: Text('成功导入 $count 个预设')),
     );
     context.go('/');
+  }
+
+  Future<bool> _showImportSummary(BuildContext context, List<PresetCard> selected) async {
+    final manualCount = selected.where((c) => c.type == PresetType.manual).length;
+    final styleCount = selected.where((c) => c.type == PresetType.style).length;
+    final warnings = _validateParams(selected);
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('确认导入'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('即将导入 ${selected.length} 个预设：'),
+            const SizedBox(height: 8),
+            if (manualCount > 0) Text('  Manual: $manualCount 个'),
+            if (styleCount > 0) Text('  Style: $styleCount 个'),
+            if (warnings.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.warning_amber_outlined, size: 16,
+                            color: Theme.of(ctx).colorScheme.error),
+                        const SizedBox(width: 4),
+                        Text('参数异常',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(ctx).colorScheme.onErrorContainer,
+                            )),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ...warnings.take(5).map((w) => Text(w,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(ctx).colorScheme.onErrorContainer,
+                        ))),
+                    if (warnings.length > 5)
+                      Text('...还有 ${warnings.length - 5} 条提示',
+                          style: TextStyle(fontSize: 12,
+                              color: Theme.of(ctx).colorScheme.onErrorContainer)),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('确认导入'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  List<String> _validateParams(List<PresetCard> cards) {
+    final warnings = <String>[];
+    for (final card in cards) {
+      final p = card.parameters;
+      if (p == null) {
+        warnings.add('${card.name}: 无参数信息');
+        continue;
+      }
+      final iso = p.iso;
+      if (iso != null && iso <= 0) {
+        warnings.add('${card.name}: ISO 异常 ($iso)');
+      }
+      if (p.shutterSpeed != null && p.shutterSpeed == '0') {
+        warnings.add('${card.name}: 快门速度为 0');
+      }
+      if (p.aperture == null && p.iso == null && p.shutterSpeed == null) {
+        warnings.add('${card.name}: 缺少核心参数 (ISO/快门/光圈)');
+      }
+    }
+    return warnings;
   }
 }
 

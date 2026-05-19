@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
 import 'package:camera_param_carrier/application/providers/xiaomi_provider.dart';
+import 'package:camera_param_carrier/data/services/lut_parser.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
+import 'package:camera_param_carrier/presentation/widgets/before_after_slider.dart';
+import 'package:camera_param_carrier/presentation/widgets/lut_preview_widget.dart';
 import 'package:camera_param_carrier/presentation/widgets/param_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -85,10 +89,74 @@ class PresetDetailPage extends ConsumerWidget {
   }
 }
 
-class _DetailContent extends StatelessWidget {
+class _DetailContent extends StatefulWidget {
   const _DetailContent({required this.card});
 
   final PresetCard card;
+
+  @override
+  State<_DetailContent> createState() => _DetailContentState();
+}
+
+class _DetailContentState extends State<_DetailContent> {
+  ui.Image? _sourceImage;
+  ui.Image? _lutTexture;
+  int? _lutSize;
+  bool _loadingLut = false;
+  String? _lutError;
+  bool _showSlider = false;
+
+  PresetCard get card => widget.card;
+
+  @override
+  void initState() {
+    super.initState();
+    if (card.lutFilePath != null && card.sampleImagePath != null) {
+      _loadLutPreview();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _DetailContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.card.lutFilePath != card.lutFilePath ||
+        oldWidget.card.sampleImagePath != card.sampleImagePath) {
+      _sourceImage?.dispose();
+      _lutTexture?.dispose();
+      _sourceImage = null;
+      _lutTexture = null;
+      _lutSize = null;
+      _lutError = null;
+      if (card.lutFilePath != null && card.sampleImagePath != null) {
+        _loadLutPreview();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _sourceImage?.dispose();
+    _lutTexture?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadLutPreview() async {
+    setState(() => _loadingLut = true);
+    try {
+      final sourceBytes = await File(card.sampleImagePath!).readAsBytes();
+      final sourceCodec = await ui.instantiateImageCodec(sourceBytes, targetWidth: 1080);
+      final sourceFrame = await sourceCodec.getNextFrame();
+      _sourceImage = sourceFrame.image;
+
+      final result = await LutParser.parseCubeFileToTexture(card.lutFilePath!);
+      _lutTexture = result.texture;
+      _lutSize = result.size;
+    } catch (e) {
+      _lutError = e.toString();
+    } finally {
+      if (mounted) setState(() => _loadingLut = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +178,18 @@ class _DetailContent extends StatelessWidget {
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
+          if (card.lutFilePath != null) ...[
+            const SizedBox(height: 16),
+            _LutPreviewSection(
+              loading: _loadingLut,
+              error: _lutError,
+              sourceImage: _sourceImage,
+              lutTexture: _lutTexture,
+              lutSize: _lutSize,
+              showSlider: _showSlider,
+              onToggleSlider: () => setState(() => _showSlider = !_showSlider),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
@@ -124,6 +204,10 @@ class _DetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           ParamGrid(params: card.parameters),
+          if (card.styleParams != null) ...[
+            const SizedBox(height: 12),
+            _StyleParamsSection(styleParams: card.styleParams!),
+          ],
           const SizedBox(height: 16),
           _NotesSection(notes: card.notes),
           if (card.tags.isNotEmpty) ...[
@@ -134,6 +218,154 @@ class _DetailContent extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LutPreviewSection extends StatelessWidget {
+  const _LutPreviewSection({
+    required this.loading,
+    this.error,
+    this.sourceImage,
+    this.lutTexture,
+    this.lutSize,
+    required this.showSlider,
+    required this.onToggleSlider,
+  });
+
+  final bool loading;
+  final String? error;
+  final ui.Image? sourceImage;
+  final ui.Image? lutTexture;
+  final int? lutSize;
+  final bool showSlider;
+  final VoidCallback onToggleSlider;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.palette_outlined, size: 18, color: theme.colorScheme.secondary),
+            const SizedBox(width: 6),
+            Text('LUT 预览', style: theme.textTheme.titleSmall),
+            const Spacer(),
+            if (sourceImage != null && lutTexture != null)
+              TextButton.icon(
+                onPressed: onToggleSlider,
+                icon: Icon(showSlider ? Icons.image_outlined : Icons.compare_outlined, size: 16),
+                label: Text(showSlider ? '单独预览' : '滑动对比'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (loading)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(24),
+            child: CircularProgressIndicator(),
+          ))
+        else if (error != null)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
+                const SizedBox(width: 8),
+                Expanded(child: Text('LUT 加载失败: $error',
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer, fontSize: 12))),
+              ],
+            ),
+          )
+        else if (sourceImage != null && lutTexture != null && lutSize != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: showSlider
+                ? BeforeAfterSlider(
+                    beforeWidget: RawImage(image: sourceImage!, fit: BoxFit.cover),
+                    afterWidget: LutPreviewWidget(
+                      sourceImage: sourceImage!,
+                      lutTexture: lutTexture!,
+                      lutSize: lutSize!,
+                    ),
+                  )
+                : LutPreviewWidget(
+                    sourceImage: sourceImage!,
+                    lutTexture: lutTexture!,
+                    lutSize: lutSize!,
+                  ),
+          ),
+      ],
+    );
+  }
+}
+
+class _StyleParamsSection extends StatelessWidget {
+  const _StyleParamsSection({required this.styleParams});
+
+  final dynamic styleParams;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final sp = styleParams;
+
+    final entries = <_StyleEntry>[
+      if (sp.tone != null) _StyleEntry('色调', '${sp.tone}'),
+      if (sp.colorTemp != null) _StyleEntry('色温偏移', '${sp.colorTemp}'),
+      if (sp.colorTone != null) _StyleEntry('色调风格', '${sp.colorTone}'),
+      if (sp.vibrance != null) _StyleEntry('自然饱和度', '${sp.vibrance}'),
+      if (sp.texture != null) _StyleEntry('纹理', '${sp.texture}'),
+    ];
+
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('风格参数', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 3.5,
+          padding: EdgeInsets.zero,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 8,
+          children: entries.map((e) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                Text(e.label, style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant)),
+                const SizedBox(width: 6),
+                Expanded(child: Text(e.value, style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w500, color: colorScheme.onSurface),
+                  overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          )).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class _StyleEntry {
+  const _StyleEntry(this.label, this.value);
+  final String label;
+  final String value;
 }
 
 class _TypeTag extends StatelessWidget {
@@ -281,6 +513,11 @@ class _BottomBar extends ConsumerWidget {
                 : const Icon(Icons.share_outlined),
             tooltip: '小米分享',
             onPressed: isExporting ? null : () => _shareXiaomi(context, ref),
+          ),
+          IconButton(
+            icon: const Icon(Icons.image_outlined),
+            tooltip: '导出长图',
+            onPressed: () => context.push('/export/${card.uuid}'),
           ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),

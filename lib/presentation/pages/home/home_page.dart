@@ -8,6 +8,7 @@ import 'package:camera_param_carrier/presentation/widgets/tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -46,6 +47,63 @@ class _HomePageState extends ConsumerState<HomePage>
     ref.read(presetFilterProvider.notifier).setTypeFilter(type);
   }
 
+  Future<void> _navigateToXiaomiImport(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final guided = prefs.getBool('xiaomi_import_guided') ?? false;
+
+    if (!guided && mounted) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('小米预设导入'),
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('支持导入小米/Redmi 相机的预设包（ZIP 格式）。'),
+              SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                  SizedBox(width: 6),
+                  Text('Style 风格预设 (.zip)'),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                  SizedBox(width: 6),
+                  Text('Manual 参数预设 (.zip)'),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(Icons.check_circle_outline, size: 16, color: Colors.green),
+                  SizedBox(width: 6),
+                  Text('批量选择，一次导入多个'),
+                ],
+              ),
+              SizedBox(height: 12),
+              Text('操作：选择 ZIP → 预览参数 → 确认导入',
+                  style: TextStyle(fontSize: 13, color: Colors.grey)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool('xiaomi_import_guided', true);
+    }
+
+    if (mounted) context.push('/xiaomi-import');
+  }
+
   @override
   Widget build(BuildContext context) {
     final presetListAsync = ref.watch(presetListProvider);
@@ -60,7 +118,7 @@ class _HomePageState extends ConsumerState<HomePage>
             onSelected: (value) {
               switch (value) {
                 case 'import':
-                  context.push('/xiaomi-import');
+                  _navigateToXiaomiImport(context);
                 case 'export_light':
                   ref.read(backupExportProvider.notifier).exportLightweight();
                 case 'export_full':

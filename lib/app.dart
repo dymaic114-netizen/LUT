@@ -1,3 +1,4 @@
+import 'package:camera_param_carrier/presentation/pages/export/export_page.dart';
 import 'package:camera_param_carrier/presentation/pages/extract/extract_page.dart';
 import 'package:camera_param_carrier/presentation/pages/home/home_page.dart';
 import 'package:camera_param_carrier/presentation/pages/onboarding/onboarding_page.dart';
@@ -34,6 +35,13 @@ final _router = GoRouter(
     GoRoute(
       path: '/xiaomi-import',
       builder: (context, state) => const XiaomiImportPage(),
+    ),
+    GoRoute(
+      path: '/export/:uuid',
+      builder: (context, state) {
+        final uuid = state.pathParameters['uuid']!;
+        return ExportPage(uuid: uuid);
+      },
     ),
     GoRoute(
       path: '/onboarding',
