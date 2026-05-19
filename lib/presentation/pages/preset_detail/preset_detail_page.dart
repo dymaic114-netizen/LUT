@@ -536,10 +536,11 @@ class _BottomBar extends ConsumerWidget {
 
   void _copyParams(BuildContext context) {
     final p = card.parameters;
+    final sp = card.styleParams;
     final n = card.notes;
     final lines = <String>[];
 
-    lines.add('📷 ${card.name}');
+    lines.add('${card.name}');
 
     final paramParts = <String>[];
     if (p != null) {
@@ -547,22 +548,30 @@ class _BottomBar extends ConsumerWidget {
       if (p.shutterSpeed != null) paramParts.add('快门: ${p.shutterSpeed}');
       if (p.aperture != null) paramParts.add('光圈: ${p.aperture}');
       if (p.focalLength != null) paramParts.add('焦距: ${p.focalLength}');
+      if (p.whiteBalance != null) paramParts.add('白平衡: ${p.whiteBalance}K');
+      if (p.exposureComp != null) paramParts.add('曝光补偿: ${p.exposureComp}');
+      if (p.focusMode != null) paramParts.add('对焦: ${p.focusMode}');
     }
     if (paramParts.isNotEmpty) lines.add(paramParts.join(' | '));
 
-    final wbParts = <String>[];
-    if (p != null) {
-      if (p.whiteBalance != null) wbParts.add('白平衡: ${p.whiteBalance}K');
-      if (p.exposureComp != null) wbParts.add('曝光补偿: ${p.exposureComp}');
+    final styleParts = <String>[];
+    if (sp != null) {
+      if (sp.tone != null) styleParts.add('色调: ${sp.tone}');
+      if (sp.colorTemp != null) styleParts.add('色温偏移: ${sp.colorTemp}');
+      if (sp.colorTone != null) styleParts.add('色调风格: ${sp.colorTone}');
+      if (sp.vibrance != null) styleParts.add('自然饱和度: ${sp.vibrance}');
+      if (sp.texture != null) styleParts.add('纹理: ${sp.texture}');
     }
-    if (wbParts.isNotEmpty) lines.add(wbParts.join(' | '));
+    if (styleParts.isNotEmpty) lines.add(styleParts.join(' | '));
 
     final noteParts = <String>[];
     if (n != null) {
-      if (n.location != null) noteParts.add('📍 ${n.location}');
-      if (n.weather != null) noteParts.add('🌤 ${n.weather}');
+      if (n.location != null) noteParts.add(n.location!);
+      if (n.weather != null) noteParts.add(n.weather!);
+      if (n.lighting != null) noteParts.add(n.lighting!);
+      if (n.accessories != null) noteParts.add(n.accessories!);
     }
-    if (p?.deviceModel != null) noteParts.add('📱 ${p!.deviceModel}');
+    if (p?.deviceModel != null) noteParts.add(p!.deviceModel!);
     if (noteParts.isNotEmpty) lines.add(noteParts.join(' | '));
 
     Clipboard.setData(ClipboardData(text: lines.join('\n')));

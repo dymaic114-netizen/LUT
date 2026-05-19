@@ -65,7 +65,7 @@ class ExportCanvasPainter {
       height += imgHeight + 40;
     }
     height += 80;
-    height += _paramRowCount(card.parameters) * 48 + 40;
+    height += _paramRowCount(card.parameters) * 64 + 40;
     if (card.styleParams != null) height += 120;
     if (card.notes != null) height += _notesHeight(card.notes!);
     if (card.tags.isNotEmpty) height += 80;
@@ -112,11 +112,15 @@ class ExportCanvasPainter {
     y += 12;
     y = _drawTypeTag(canvas, card.type, 48, y, const Color(0xFF6750A4));
     y += 24;
+    y = _drawSectionTitle(canvas, '摄影参数', 48, y, const Color(0xFF1A1A1A));
+    y += 8;
     y = _drawParams(canvas, card.parameters, 48, y, size.width - 96,
         labelColor: const Color(0xFF666666), valueColor: const Color(0xFF1A1A1A));
     y += 16;
 
     if (card.styleParams != null) {
+      y = _drawSectionTitle(canvas, '风格参数', 48, y, const Color(0xFF1A1A1A));
+      y += 8;
       y = _drawStyleParams(canvas, card.styleParams!, 48, y, size.width - 96,
           labelColor: const Color(0xFF666666), valueColor: const Color(0xFF1A1A1A));
       y += 16;
@@ -151,11 +155,15 @@ class ExportCanvasPainter {
     y += 12;
     y = _drawTypeTag(canvas, card.type, 48, y, const Color(0xFFBB86FC));
     y += 24;
+    y = _drawSectionTitle(canvas, '摄影参数', 48, y, const Color(0xFFE8E8E8));
+    y += 8;
     y = _drawParams(canvas, card.parameters, 48, y, size.width - 96,
         labelColor: const Color(0xFF888899), valueColor: const Color(0xFFE0E0E0));
     y += 16;
 
     if (card.styleParams != null) {
+      y = _drawSectionTitle(canvas, '风格参数', 48, y, const Color(0xFFE8E8E8));
+      y += 8;
       y = _drawStyleParams(canvas, card.styleParams!, 48, y, size.width - 96,
           labelColor: const Color(0xFF888899), valueColor: const Color(0xFFE0E0E0));
       y += 16;
@@ -205,12 +213,15 @@ class ExportCanvasPainter {
 
     y = _drawTitle(canvas, card.name, borderW, y, contentW, const Color(0xFFE8E0D0));
     y += 12;
-
+    y = _drawSectionTitle(canvas, '摄影参数', borderW, y, const Color(0xFFE8E0D0));
+    y += 8;
     y = _drawParams(canvas, card.parameters, borderW, y, contentW - 24,
         labelColor: const Color(0xFFAA9988), valueColor: const Color(0xFFE0D8C8));
     y += 16;
 
     if (card.styleParams != null) {
+      y = _drawSectionTitle(canvas, '风格参数', borderW, y, const Color(0xFFE8E0D0));
+      y += 8;
       y = _drawStyleParams(canvas, card.styleParams!, borderW, y, contentW - 24,
           labelColor: const Color(0xFFAA9988), valueColor: const Color(0xFFE0D8C8));
       y += 16;
@@ -254,7 +265,7 @@ class ExportCanvasPainter {
 
   double _drawTitle(ui.Canvas canvas, String text, double x, double y, double maxWidth, Color color) {
     final builder = ui.ParagraphBuilder(ui.ParagraphStyle(
-      fontSize: 36,
+      fontSize: 44,
       fontWeight: ui.FontWeight.bold,
       maxLines: 2,
       ellipsis: '...',
@@ -275,6 +286,15 @@ class ExportCanvasPainter {
     final p = builder.build()..layout(const ui.ParagraphConstraints(width: 200));
     canvas.drawParagraph(p, Offset(x, y));
     return y + 20;
+  }
+
+  double _drawSectionTitle(ui.Canvas canvas, String text, double x, double y, Color color) {
+    final builder = ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: 24, fontWeight: ui.FontWeight.w600))
+      ..pushStyle(ui.TextStyle(color: color))
+      ..addText(text);
+    final p = builder.build()..layout(const ui.ParagraphConstraints(width: 800));
+    canvas.drawParagraph(p, Offset(x, y));
+    return y + p.height;
   }
 
   double _drawParams(ui.Canvas canvas, CameraParams? params, double x, double y, double width,
@@ -316,14 +336,14 @@ class ExportCanvasPainter {
       final col = i % 2;
       final row = i ~/ 2;
       final cx = x + col * colWidth;
-      final cy = y + row * 48.0;
+      final cy = y + row * 64.0;
 
-      _drawText(canvas, entries[i].label, Offset(cx, cy), 14, labelColor);
-      _drawText(canvas, entries[i].value, Offset(cx, cy + 20), 18, valueColor, weight: ui.FontWeight.w500);
+      _drawText(canvas, entries[i].label, Offset(cx, cy), 20, labelColor);
+      _drawText(canvas, entries[i].value, Offset(cx, cy + 26), 28, valueColor, weight: ui.FontWeight.w500);
     }
 
     final rows = (entries.length / 2).ceil();
-    return y + rows * 48.0;
+    return y + rows * 64.0;
   }
 
   double _drawNotes(ui.Canvas canvas, PresetNotes notes, double x, double y, double width,

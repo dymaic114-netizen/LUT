@@ -1,20 +1,13 @@
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 class CrashlyticsHelper {
   CrashlyticsHelper._();
 
   static void recordError(Object error, StackTrace stack, {String? reason}) {
+    // TODO: Firebase 接入后改为 FirebaseCrashlytics.instance.recordError
     if (kReleaseMode) {
-      try {
-        final crashlytics = FirebaseCrashlytics.instance;
-        if (reason != null) {
-          crashlytics.log(reason);
-        }
-        crashlytics.recordError(error, stack);
-      } catch (_) {
-        debugPrint('CrashlyticsHelper: $error');
-      }
+      debugPrint('[$reason] $error');
+      debugPrint('Stack: $stack');
     } else {
       debugPrint('[$reason] $error');
     }
@@ -22,9 +15,9 @@ class CrashlyticsHelper {
 
   static void log(String message) {
     if (kReleaseMode) {
-      try {
-        FirebaseCrashlytics.instance.log(message);
-      } catch (_) {}
+      debugPrint('CrashlyticsLog: $message');
+    } else {
+      debugPrint('CrashlyticsLog: $message');
     }
   }
 }

@@ -31,8 +31,7 @@ class PresetCardWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AspectRatio(
-              aspectRatio: 1,
+            Flexible(
               child: _buildThumbnail(colorScheme),
             ),
             Padding(
@@ -69,14 +68,24 @@ class PresetCardWidget extends StatelessWidget {
         return Image.file(
           file,
           fit: BoxFit.cover,
-          width: 256,
-          height: 256,
-          cacheWidth: 256,
-          cacheHeight: 256,
+          width: double.infinity,
           errorBuilder: (_, _, _) => _PlaceholderIcon(colorScheme: colorScheme),
         );
       }
     }
+
+    if (preset.sampleImagePath != null) {
+      final file = File(preset.sampleImagePath!);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          errorBuilder: (_, _, _) => _PlaceholderIcon(colorScheme: colorScheme),
+        );
+      }
+    }
+
     return _PlaceholderIcon(colorScheme: colorScheme);
   }
 }

@@ -20,7 +20,8 @@ class MainActivity : FlutterActivity() {
                     try {
                         val exif = ExifInterface(path)
                         val attrs = mutableMapOf<String, String>()
-                        listOf(
+
+                        val mappings: List<Pair<String, String>> = listOf(
                             ExifInterface.TAG_ISO_SPEED_RATINGS to "ISO",
                             ExifInterface.TAG_EXPOSURE_TIME to "ExposureTime",
                             ExifInterface.TAG_F_NUMBER to "FNumber",
@@ -28,14 +29,16 @@ class MainActivity : FlutterActivity() {
                             ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM to "FocalLengthIn35mmFilm",
                             ExifInterface.TAG_MODEL to "Model",
                             ExifInterface.TAG_WHITE_BALANCE to "WhiteBalance",
-                            ExifInterface.TAG_COLOR_TEMPERATURE to "ColorTemperature",
                             ExifInterface.TAG_EXPOSURE_BIAS_VALUE to "ExposureBiasValue",
-                        ).forEach { (tag, key) ->
+                        )
+
+                        for ((tag, key) in mappings) {
                             val value = exif.getAttribute(tag)
                             if (value != null) {
                                 attrs[key] = value
                             }
                         }
+
                         result.success(attrs)
                     } catch (e: Exception) {
                         result.error("EXIF_READ_FAILED", e.message, null)

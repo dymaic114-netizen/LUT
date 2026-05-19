@@ -75,15 +75,26 @@ class XiaomiZipBuilder {
     final bytes = await zipFile.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    final zipFileName = zipFile.uri.pathSegments.last;
+    var zipFileName = zipFile.uri.pathSegments.last;
+
+    // Strip sorted prefix !__
+    if (zipFileName.startsWith('!_')) {
+      zipFileName = zipFileName.substring(2);
+    }
 
     final builder = XiaomiPresetDataBuilder();
     builder.applyZipFileName(zipFileName);
 
+    // v_2/v_3 overrides filename-based type detection
     for (final file in archive) {
       if (file.name.startsWith('p_pref_')) {
         builder.applyEntry(file.name);
-      } else if (file.name == 'v_2') {
+      }
+    }
+
+    // Check version markers after entries (v_2/v_3 takes precedence)
+    for (final file in archive) {
+      if (file.name == 'v_2') {
         builder.type = XiaomiPresetType.style;
       } else if (file.name == 'v_3') {
         builder.type = XiaomiPresetType.manual;
@@ -103,35 +114,35 @@ class XiaomiZipBuilder {
   void _addStyleParams(Archive archive, StyleParams params) {
     if (params.tone != null) {
       archive.addFile(ArchiveFile(
-        '${XiaomiParamKeys.tone}_${params.tone}',
+        XiaomiPrefKey.tone.toFileName('${params.tone}'),
         0,
         Uint8List(0),
       ));
     }
     if (params.colorTemp != null) {
       archive.addFile(ArchiveFile(
-        '${XiaomiParamKeys.colorTemp}_${params.colorTemp}',
+        XiaomiPrefKey.colorTemp.toFileName('${params.colorTemp}'),
         0,
         Uint8List(0),
       ));
     }
     if (params.colorTone != null) {
       archive.addFile(ArchiveFile(
-        '${XiaomiParamKeys.colorTone}_${params.colorTone}',
+        XiaomiPrefKey.colorTone.toFileName('${params.colorTone}'),
         0,
         Uint8List(0),
       ));
     }
     if (params.vibrance != null) {
       archive.addFile(ArchiveFile(
-        '${XiaomiParamKeys.vibrance}_${params.vibrance}',
+        XiaomiPrefKey.vibrance.toFileName('${params.vibrance}'),
         0,
         Uint8List(0),
       ));
     }
     if (params.texture != null) {
       archive.addFile(ArchiveFile(
-        '${XiaomiParamKeys.texture}_${params.texture}',
+        XiaomiPrefKey.texture.toFileName('${params.texture}'),
         0,
         Uint8List(0),
       ));

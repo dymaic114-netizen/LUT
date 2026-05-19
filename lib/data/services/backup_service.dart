@@ -47,12 +47,18 @@ class BackupService {
         final sampleFile = File(card.sampleImagePath!);
         if (sampleFile.existsSync()) {
           final bytes = await sampleFile.readAsBytes();
-          final fileName = '${card.uuid}_sample.jpg';
-          archive.addFile(ArchiveFile(
-            'samples/$fileName',
-            bytes.length,
-            bytes,
-          ));
+          final ext = card.sampleImagePath!.split('.').last;
+          final fileName = '${card.uuid}_sample.$ext';
+          archive.addFile(ArchiveFile('samples/$fileName', bytes.length, bytes));
+        }
+      }
+      if (card.thumbnailPath != null && card.thumbnailPath != card.sampleImagePath) {
+        final thumbFile = File(card.thumbnailPath!);
+        if (thumbFile.existsSync()) {
+          final bytes = await thumbFile.readAsBytes();
+          final ext = card.thumbnailPath!.split('.').last;
+          final fileName = '${card.uuid}_thumb.$ext';
+          archive.addFile(ArchiveFile('thumbnails/$fileName', bytes.length, bytes));
         }
       }
     }
@@ -98,6 +104,13 @@ class BackupService {
         isar.id = existing.id;
       }
 
+      if (isar.sampleImagePath != null && !File(isar.sampleImagePath!).existsSync()) {
+        isar.sampleImagePath = null;
+      }
+      if (isar.thumbnailPath != null && !File(isar.thumbnailPath!).existsSync()) {
+        isar.thumbnailPath = null;
+      }
+
       await _isarDs.put(isar);
       count++;
     }
@@ -115,10 +128,13 @@ class BackupService {
     final archive = ZipDecoder().decodeBytes(bytes);
 
     final dir = await getApplicationDocumentsDirectory();
-    final sampleDir = Directory('${dir.path}/../samples/');
-    if (!sampleDir.existsSync()) {
-      await sampleDir.create(recursive: true);
-    }
+    final sampleDir = Directory('${dir.path}/samples/');
+    final thumbDir = Directory('${dir.path}/thumbnails/');
+    if (!sampleDir.existsSync()) await sampleDir.create(recursive: true);
+    if (!thumbDir.existsSync()) await thumbDir.create(recursive: true);
+
+    final extractedSamples = <String, String>{};
+    final extractedThumbs = <String, String>{};
 
     ArchiveFile? jsonFile;
     for (final file in archive) {
@@ -126,9 +142,16 @@ class BackupService {
         jsonFile = file;
       } else if (file.name.startsWith('samples/')) {
         final fileName = file.name.replaceFirst('samples/', '');
-        final samplePath = '${sampleDir.path}/$fileName';
-        final outFile = File(samplePath);
-        await outFile.writeAsBytes(file.content as List<int>);
+        final outPath = '${sampleDir.path}/$fileName';
+        await File(outPath).writeAsBytes(file.content as List<int>);
+        final uuid = fileName.replaceFirst(RegExp(r'_sample\..*$'), '');
+        extractedSamples[uuid] = outPath;
+      } else if (file.name.startsWith('thumbnails/')) {
+        final fileName = file.name.replaceFirst('thumbnails/', '');
+        final outPath = '${thumbDir.path}/$fileName';
+        await File(outPath).writeAsBytes(file.content as List<int>);
+        final uuid = fileName.replaceFirst(RegExp(r'_thumb\..*$'), '');
+        extractedThumbs[uuid] = outPath;
       }
     }
 
@@ -160,12 +183,16 @@ class BackupService {
         isar.id = existing.id;
       }
 
-      if (isar.sampleImagePath != null) {
-        final fileName = '${isar.uuid}_sample.jpg';
-        final localSamplePath = '${sampleDir.path}/$fileName';
-        if (File(localSamplePath).existsSync()) {
-          isar.sampleImagePath = localSamplePath;
-        }
+      if (extractedSamples.containsKey(isar.uuid)) {
+        isar.sampleImagePath = extractedSamples[isar.uuid];
+      } else if (isar.sampleImagePath != null && !File(isar.sampleImagePath!).existsSync()) {
+        isar.sampleImagePath = null;
+      }
+
+      if (extractedThumbs.containsKey(isar.uuid)) {
+        isar.thumbnailPath = extractedThumbs[isar.uuid];
+      } else if (isar.thumbnailPath != null && !File(isar.thumbnailPath!).existsSync()) {
+        isar.thumbnailPath = null;
       }
 
       await _isarDs.put(isar);

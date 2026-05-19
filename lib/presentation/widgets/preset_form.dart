@@ -7,9 +7,12 @@ import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
+import 'package:camera_param_carrier/domain/models/style_params.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class PresetForm extends ConsumerStatefulWidget {
@@ -41,9 +44,15 @@ class _PresetFormState extends ConsumerState<PresetForm> {
   final _accessoriesController = TextEditingController();
   final _userNotesController = TextEditingController();
   final _tagInputController = TextEditingController();
+  final _toneController = TextEditingController();
+  final _colorTempController = TextEditingController();
+  final _colorToneController = TextEditingController();
+  final _vibranceController = TextEditingController();
+  final _textureController = TextEditingController();
 
   PresetType _type = PresetType.manual;
   String? _sampleImagePath;
+  String? _lutFilePath;
   List<String> _tags = [];
   Set<String> _exifFilledFields = {};
   bool _isSaving = false;
@@ -73,6 +82,7 @@ class _PresetFormState extends ConsumerState<PresetForm> {
       _type = card.type;
       _tags = List.from(card.tags);
       _sampleImagePath = card.sampleImagePath;
+      _lutFilePath = card.lutFilePath;
 
       if (card.parameters != null) {
         final p = card.parameters!;
@@ -92,6 +102,15 @@ class _PresetFormState extends ConsumerState<PresetForm> {
         _accessoriesController.text = n.accessories ?? '';
         _userNotesController.text = n.userNotes ?? '';
       }
+
+      if (card.styleParams != null) {
+        final sp = card.styleParams!;
+        _toneController.text = sp.tone?.toString() ?? '';
+        _colorTempController.text = sp.colorTemp?.toString() ?? '';
+        _colorToneController.text = sp.colorTone?.toString() ?? '';
+        _vibranceController.text = sp.vibrance?.toString() ?? '';
+        _textureController.text = sp.texture?.toString() ?? '';
+      }
     }
   }
 
@@ -110,6 +129,11 @@ class _PresetFormState extends ConsumerState<PresetForm> {
     _accessoriesController.dispose();
     _userNotesController.dispose();
     _tagInputController.dispose();
+    _toneController.dispose();
+    _colorTempController.dispose();
+    _colorToneController.dispose();
+    _vibranceController.dispose();
+    _textureController.dispose();
     super.dispose();
   }
 
@@ -118,8 +142,16 @@ class _PresetFormState extends ConsumerState<PresetForm> {
     final xFile = await picker.pickImage(source: ImageSource.gallery);
     if (xFile == null) return;
 
+    final appDir = await getApplicationDocumentsDirectory();
+    final sampleDir = Directory('${appDir.path}/samples/');
+    if (!sampleDir.existsSync()) await sampleDir.create(recursive: true);
+
+    final ext = xFile.path.split('.').last;
+    final destPath = '${sampleDir.path}${const Uuid().v4()}.$ext';
+    await File(xFile.path).copy(destPath);
+
     setState(() {
-      _sampleImagePath = xFile.path;
+      _sampleImagePath = destPath;
       _isParsingExif = true;
     });
 
@@ -217,6 +249,22 @@ class _PresetFormState extends ConsumerState<PresetForm> {
         userNotes: _userNotesController.text.isEmpty ? null : _userNotesController.text,
       );
 
+      final hasStyleInput = _toneController.text.isNotEmpty ||
+          _colorTempController.text.isNotEmpty ||
+          _colorToneController.text.isNotEmpty ||
+          _vibranceController.text.isNotEmpty ||
+          _textureController.text.isNotEmpty;
+
+      final styleParams = hasStyleInput
+          ? StyleParams(
+              tone: int.tryParse(_toneController.text),
+              colorTemp: int.tryParse(_colorTempController.text),
+              colorTone: int.tryParse(_colorToneController.text),
+              vibrance: int.tryParse(_vibranceController.text),
+              texture: int.tryParse(_textureController.text),
+            )
+          : null;
+
       final card = PresetCard(
         id: _isEditMode ? widget.initialCard!.id : 0,
         uuid: _uuid,
@@ -227,7 +275,9 @@ class _PresetFormState extends ConsumerState<PresetForm> {
         updatedAt: now,
         sampleImagePath: _sampleImagePath,
         parameters: params,
+        styleParams: styleParams,
         notes: notes,
+        lutFilePath: _lutFilePath,
       );
 
       final repo = ref.read(presetRepositoryProvider);
@@ -267,6 +317,12 @@ class _PresetFormState extends ConsumerState<PresetForm> {
           const SizedBox(height: 16),
           _buildParamsSection(),
           const SizedBox(height: 16),
+          if (_type == PresetType.style) ...[
+            _buildStyleParamsSection(),
+            const SizedBox(height: 16),
+            _buildLutFilePicker(),
+            const SizedBox(height: 16),
+          ],
           _buildNotesSection(),
           const SizedBox(height: 16),
           _buildTagSection(),
@@ -619,6 +675,125 @@ class _PresetFormState extends ConsumerState<PresetForm> {
           ),
       ],
     );
+  }
+
+  Widget _buildStyleParamsSection() {
+    return ExpansionTile(
+      title: Text('风格参数', style: Theme.of(context).textTheme.titleSmall),
+      initiallyExpanded: _isEditMode && widget.initialCard?.styleParams != null,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _buildStyleField(_toneController, '色调 (-100~100)')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _buildStyleField(_colorTempController, '色温偏移')),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: _buildStyleField(_colorToneController, '色调风格')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _buildStyleField(_vibranceController, '自然饱和度')),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _buildStyleField(_textureController, '纹理'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildStyleField(TextEditingController controller, String label) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  Widget _buildLutFilePicker() {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('LUT 文件', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: _pickLutFile,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.gradient_outlined, color: colorScheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _lutFilePath != null
+                        ? _lutFilePath!.split('/').last
+                        : '点击选择 .cube 文件',
+                    style: TextStyle(
+                      color: _lutFilePath != null
+                          ? colorScheme.onSurface
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (_lutFilePath != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () => setState(() => _lutFilePath = null),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickLutFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['cube'],
+      allowMultiple: false,
+    );
+
+    if (result == null || result.files.isEmpty) return;
+
+    final filePath = result.files.first.path;
+    if (filePath == null) return;
+
+    // Copy to app private directory for persistent access
+    final file = File(filePath);
+    final dir = await getApplicationDocumentsDirectory();
+    final lutDir = Directory('${dir.path}/luts/');
+    if (!lutDir.existsSync()) await lutDir.create(recursive: true);
+
+    final fileName = filePath.split('/').last;
+    final destPath = '${lutDir.path}$fileName';
+    await file.copy(destPath);
+
+    setState(() => _lutFilePath = destPath);
   }
 
   Widget _buildSaveButton() {

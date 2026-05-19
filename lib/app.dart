@@ -81,6 +81,10 @@ class _AppState extends State<App> {
     }
   }
 
+  void _onOnboardingComplete() {
+    setState(() => _showOnboarding = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_initialized) {
@@ -98,12 +102,7 @@ class _AppState extends State<App> {
       routerConfig: _router,
       builder: (context, child) {
         if (_showOnboarding) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              setState(() => _showOnboarding = false);
-            }
-          });
-          return const OnboardingPage();
+          return OnboardingPage(onComplete: _onOnboardingComplete);
         }
         return child ?? const SizedBox.shrink();
       },

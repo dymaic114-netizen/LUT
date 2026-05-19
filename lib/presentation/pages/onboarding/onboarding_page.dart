@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key});
+  const OnboardingPage({super.key, this.onComplete});
+
+  final VoidCallback? onComplete;
 
   static const _completedKey = 'onboarding_completed';
 
@@ -161,7 +163,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _complete() async {
     await OnboardingPage.markCompleted();
     if (!mounted) return;
-    Navigator.of(context).pop();
+    widget.onComplete?.call();
   }
 }
 
