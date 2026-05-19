@@ -71,6 +71,8 @@ class PresetCardWidget extends StatelessWidget {
           fit: BoxFit.cover,
           width: 256,
           height: 256,
+          cacheWidth: 256,
+          cacheHeight: 256,
           errorBuilder: (_, _, _) => _PlaceholderIcon(colorScheme: colorScheme),
         );
       }
@@ -140,7 +142,7 @@ class _CoreParamsText extends StatelessWidget {
     final parts = <String>[
       if (params!.iso != null) 'ISO ${params!.iso}',
       if (params!.shutterSpeed != null) params!.shutterSpeed!,
-      if (params!.aperture != null) 'f/${params!.aperture}',
+      if (params!.aperture != null) params!.aperture!,
     ];
 
     if (parts.isEmpty) return const SizedBox.shrink();

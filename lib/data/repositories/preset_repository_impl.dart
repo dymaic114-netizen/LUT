@@ -7,12 +7,20 @@ import 'package:camera_param_carrier/domain/repositories/preset_repository.dart'
 import 'package:isar/isar.dart';
 
 PresetCardIsar _toIsar(PresetCard card, {bool isNew = false}) {
+  final sanitizedTags = card.tags
+      .map((t) => t.trim())
+      .where((t) => t.isNotEmpty)
+      .toSet()
+      .toList()
+      .take(10)
+      .toList();
+
   final isar = PresetCardIsar()
     ..id = isNew ? Isar.autoIncrement : card.id
     ..uuid = card.uuid
     ..name = card.name
     ..typeIndex = card.type.index
-    ..tags = card.tags
+    ..tags = sanitizedTags
     ..createdAt = card.createdAt
     ..updatedAt = card.updatedAt
     ..sampleImagePath = card.sampleImagePath

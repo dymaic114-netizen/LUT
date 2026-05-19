@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:camera_param_carrier/core/failures/app_failure.dart';
-import 'package:camera_param_carrier/data/models/xiaomi_preset.dart';
+import 'package:camera_param_carrier/domain/models/xiaomi_preset.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/style_params.dart';
 import 'package:path_provider/path_provider.dart';
@@ -142,7 +142,7 @@ class XiaomiZipBuilder {
     final zipEncoder = ZipEncoder();
     final zipBytes = zipEncoder.encode(archive);
     if (zipBytes.isEmpty) {
-      throw const ExportFailure(ExportStage.save, 'ZIP 编码失败');
+      throw const ExportFailure(ExportStage.zip, 'ZIP 编码失败');
     }
 
     final tempDir = await getTemporaryDirectory();

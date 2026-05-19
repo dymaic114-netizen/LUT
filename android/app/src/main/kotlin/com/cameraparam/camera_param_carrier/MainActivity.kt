@@ -1,7 +1,5 @@
 package com.cameraparam.camera_param_carrier
 
-import android.app.ActivityManager
-import android.content.Context
 import androidx.exifinterface.media.ExifInterface
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,8 +25,10 @@ class MainActivity : FlutterActivity() {
                             ExifInterface.TAG_EXPOSURE_TIME to "ExposureTime",
                             ExifInterface.TAG_F_NUMBER to "FNumber",
                             ExifInterface.TAG_FOCAL_LENGTH to "FocalLength",
+                            ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM to "FocalLengthIn35mmFilm",
                             ExifInterface.TAG_MODEL to "Model",
                             ExifInterface.TAG_WHITE_BALANCE to "WhiteBalance",
+                            ExifInterface.TAG_COLOR_TEMPERATURE to "ColorTemperature",
                             ExifInterface.TAG_EXPOSURE_BIAS_VALUE to "ExposureBiasValue",
                         ).forEach { (tag, key) ->
                             val value = exif.getAttribute(tag)
@@ -39,23 +39,6 @@ class MainActivity : FlutterActivity() {
                         result.success(attrs)
                     } catch (e: Exception) {
                         result.error("EXIF_READ_FAILED", e.message, null)
-                    }
-                } else {
-                    result.notImplemented()
-                }
-            }
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "memory_info")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "getAvailableMemory") {
-                    try {
-                        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                        val info = ActivityManager.MemoryInfo()
-                        am.getMemoryInfo(info)
-                        val availMb = info.availMem / (1024 * 1024)
-                        result.success(availMb.toDouble())
-                    } catch (e: Exception) {
-                        result.error("MEMORY_QUERY_FAILED", e.message, null)
                     }
                 } else {
                     result.notImplemented()

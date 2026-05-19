@@ -1,3 +1,4 @@
+import 'package:camera_param_carrier/application/providers/backup_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_filter_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
@@ -55,9 +56,62 @@ class _HomePageState extends ConsumerState<HomePage>
       appBar: AppBar(
         title: const Text('摄影参数搬运工'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {},
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              switch (value) {
+                case 'import':
+                  context.push('/xiaomi-import');
+                case 'export_light':
+                  ref.read(backupExportProvider.notifier).exportLightweight();
+                case 'export_full':
+                  ref.read(backupExportProvider.notifier).exportFull();
+                case 'import_backup':
+                  ref.read(backupImportProvider.notifier).importBackup();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'import',
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_zip_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('小米预设导入'),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'export_light',
+                child: Row(
+                  children: [
+                    Icon(Icons.data_object_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('导出备份 (JSON)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'export_full',
+                child: Row(
+                  children: [
+                    Icon(Icons.archive_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('导出完整备份 (ZIP)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'import_backup',
+                child: Row(
+                  children: [
+                    Icon(Icons.file_upload_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text('导入备份'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
         bottom: TabBar(
@@ -150,6 +204,7 @@ class _PresetGrid extends StatelessWidget {
       itemBuilder: (context, index) {
         final preset = presets[index];
         return PresetCardWidget(
+          key: ValueKey(preset.uuid),
           preset: preset,
           onTap: (_) => context.push('/preset/${preset.uuid}'),
         );

@@ -1,8 +1,9 @@
 import 'package:camera_param_carrier/presentation/pages/extract/extract_page.dart';
-import 'package:camera_param_carrier/presentation/pages/export/export_page.dart';
 import 'package:camera_param_carrier/presentation/pages/home/home_page.dart';
+import 'package:camera_param_carrier/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_detail/preset_detail_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_edit/preset_edit_page.dart';
+import 'package:camera_param_carrier/presentation/pages/xiaomi_import/xiaomi_import_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,20 +32,55 @@ final _router = GoRouter(
       },
     ),
     GoRoute(
-      path: '/export/:uuid',
-      builder: (context, state) {
-        final uuid = state.pathParameters['uuid']!;
-        return ExportPage(uuid: uuid);
-      },
+      path: '/xiaomi-import',
+      builder: (context, state) => const XiaomiImportPage(),
+    ),
+    GoRoute(
+      path: '/onboarding',
+      builder: (context, state) => const OnboardingPage(),
     ),
   ],
 );
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
 
   @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  bool _showOnboarding = false;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkOnboarding();
+  }
+
+  Future<void> _checkOnboarding() async {
+    final completed = await OnboardingPage.isCompleted();
+    if (!completed && mounted) {
+      setState(() {
+        _showOnboarding = true;
+        _initialized = true;
+      });
+    } else {
+      if (mounted) {
+        setState(() => _initialized = true);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_initialized) {
+      return const MaterialApp(
+        home: Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
+    }
+
     return MaterialApp.router(
       title: '摄影参数搬运工',
       theme: ThemeData(
@@ -52,6 +88,17 @@ class App extends StatelessWidget {
         useMaterial3: true,
       ),
       routerConfig: _router,
+      builder: (context, child) {
+        if (_showOnboarding) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() => _showOnboarding = false);
+            }
+          });
+          return const OnboardingPage();
+        }
+        return child ?? const SizedBox.shrink();
+      },
     );
   }
 }

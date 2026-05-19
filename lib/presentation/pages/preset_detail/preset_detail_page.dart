@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
+import 'package:camera_param_carrier/application/providers/xiaomi_provider.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
@@ -258,6 +259,9 @@ class _BottomBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final exportState = ref.watch(xiaomiExportProvider);
+    final isExporting = exportState.isLoading;
+
     return BottomAppBar(
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -268,9 +272,15 @@ class _BottomBar extends ConsumerWidget {
             onPressed: () => _copyParams(context),
           ),
           IconButton(
-            icon: const Icon(Icons.image_outlined),
-            tooltip: '导出长图',
-            onPressed: () => context.push('/export/${card.uuid}'),
+            icon: isExporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.share_outlined),
+            tooltip: '小米分享',
+            onPressed: isExporting ? null : () => _shareXiaomi(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -322,6 +332,55 @@ class _BottomBar extends ConsumerWidget {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('参数已复制到剪贴板')),
+    );
+  }
+
+  void _shareXiaomi(BuildContext context, WidgetRef ref) {
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('导出小米预设包'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '将当前预设导出为小米相机预设包 ZIP 格式',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: '作者名',
+                hintText: '输入你的名字',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final author = controller.text.trim().isEmpty
+                  ? 'user'
+                  : controller.text.trim();
+              await ref
+                  .read(xiaomiExportProvider.notifier)
+                  .exportZip(card, author);
+            },
+            child: const Text('导出'),
+          ),
+        ],
+      ),
     );
   }
 

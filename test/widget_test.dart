@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('App smoke test - renders home page', (WidgetTester tester) async {
+  testWidgets('App smoke test - renders MaterialApp', (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: App(),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(MaterialApp), findsOneWidget);
   });

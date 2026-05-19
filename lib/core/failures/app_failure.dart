@@ -2,6 +2,7 @@ enum ExportStage {
   decode,
   render,
   save,
+  zip,
 }
 
 sealed class AppFailure {
@@ -49,9 +50,10 @@ class ExportFailure extends AppFailure {
 
   @override
   String get userMessage => switch (stage) {
-        ExportStage.decode => '图片解码失败：$detail',
-        ExportStage.render => '长图渲染失败：$detail',
-        ExportStage.save => '图片保存失败：$detail',
+        ExportStage.decode => '数据解码失败：$detail',
+        ExportStage.render => '渲染失败：$detail',
+        ExportStage.save => '文件保存失败：$detail',
+        ExportStage.zip => '打包失败：$detail',
       };
 
   @override

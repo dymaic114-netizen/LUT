@@ -49,28 +49,34 @@ const PresetCardIsarSchema = CollectionSchema(
       name: r'sampleImagePath',
       type: IsarType.string,
     ),
-    r'tags': PropertySchema(
+    r'styleParams': PropertySchema(
       id: 6,
+      name: r'styleParams',
+      type: IsarType.object,
+      target: r'StyleParamsIsar',
+    ),
+    r'tags': PropertySchema(
+      id: 7,
       name: r'tags',
       type: IsarType.stringList,
     ),
     r'thumbnailPath': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'thumbnailPath',
       type: IsarType.string,
     ),
     r'typeIndex': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'typeIndex',
       type: IsarType.long,
     ),
     r'updatedAt': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
     r'uuid': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'uuid',
       type: IsarType.string,
     )
@@ -98,6 +104,7 @@ const PresetCardIsarSchema = CollectionSchema(
   links: {},
   embeddedSchemas: {
     r'CameraParamsIsar': CameraParamsIsarSchema,
+    r'StyleParamsIsar': StyleParamsIsarSchema,
     r'PresetNotesIsar': PresetNotesIsarSchema
   },
   getId: _presetCardIsarGetId,
@@ -141,6 +148,14 @@ int _presetCardIsarEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.styleParams;
+    if (value != null) {
+      bytesCount += 3 +
+          StyleParamsIsarSchema.estimateSize(
+              value, allOffsets[StyleParamsIsar]!, allOffsets);
+    }
+  }
   bytesCount += 3 + object.tags.length * 3;
   {
     for (var i = 0; i < object.tags.length; i++) {
@@ -180,11 +195,17 @@ void _presetCardIsarSerialize(
     object.parameters,
   );
   writer.writeString(offsets[5], object.sampleImagePath);
-  writer.writeStringList(offsets[6], object.tags);
-  writer.writeString(offsets[7], object.thumbnailPath);
-  writer.writeLong(offsets[8], object.typeIndex);
-  writer.writeDateTime(offsets[9], object.updatedAt);
-  writer.writeString(offsets[10], object.uuid);
+  writer.writeObject<StyleParamsIsar>(
+    offsets[6],
+    allOffsets,
+    StyleParamsIsarSchema.serialize,
+    object.styleParams,
+  );
+  writer.writeStringList(offsets[7], object.tags);
+  writer.writeString(offsets[8], object.thumbnailPath);
+  writer.writeLong(offsets[9], object.typeIndex);
+  writer.writeDateTime(offsets[10], object.updatedAt);
+  writer.writeString(offsets[11], object.uuid);
 }
 
 PresetCardIsar _presetCardIsarDeserialize(
@@ -209,11 +230,16 @@ PresetCardIsar _presetCardIsarDeserialize(
     allOffsets,
   );
   object.sampleImagePath = reader.readStringOrNull(offsets[5]);
-  object.tags = reader.readStringList(offsets[6]) ?? [];
-  object.thumbnailPath = reader.readStringOrNull(offsets[7]);
-  object.typeIndex = reader.readLong(offsets[8]);
-  object.updatedAt = reader.readDateTime(offsets[9]);
-  object.uuid = reader.readString(offsets[10]);
+  object.styleParams = reader.readObjectOrNull<StyleParamsIsar>(
+    offsets[6],
+    StyleParamsIsarSchema.deserialize,
+    allOffsets,
+  );
+  object.tags = reader.readStringList(offsets[7]) ?? [];
+  object.thumbnailPath = reader.readStringOrNull(offsets[8]);
+  object.typeIndex = reader.readLong(offsets[9]);
+  object.updatedAt = reader.readDateTime(offsets[10]);
+  object.uuid = reader.readString(offsets[11]);
   return object;
 }
 
@@ -245,14 +271,20 @@ P _presetCardIsarDeserializeProp<P>(
     case 5:
       return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readObjectOrNull<StyleParamsIsar>(
+        offset,
+        StyleParamsIsarSchema.deserialize,
+        allOffsets,
+      )) as P;
     case 7:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readStringList(offset) ?? []) as P;
     case 8:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 9:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 10:
+      return (reader.readDateTime(offset)) as P;
+    case 11:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1047,6 +1079,24 @@ extension PresetCardIsarQueryFilter
   }
 
   QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      styleParamsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'styleParams',
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      styleParamsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'styleParams',
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
       tagsElementEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -1689,6 +1739,13 @@ extension PresetCardIsarQueryObject
       return query.object(q, r'parameters');
     });
   }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      styleParams(FilterQuery<StyleParamsIsar> q) {
+    return QueryBuilder.apply(this, (query) {
+      return query.object(q, r'styleParams');
+    });
+  }
 }
 
 extension PresetCardIsarQueryLinks
@@ -2034,6 +2091,13 @@ extension PresetCardIsarQueryProperty
       sampleImagePathProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'sampleImagePath');
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, StyleParamsIsar?, QQueryOperations>
+      styleParamsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'styleParams');
     });
   }
 
@@ -4217,3 +4281,478 @@ extension PresetNotesIsarQueryFilter
 
 extension PresetNotesIsarQueryObject
     on QueryBuilder<PresetNotesIsar, PresetNotesIsar, QFilterCondition> {}
+
+// coverage:ignore-file
+// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
+
+const StyleParamsIsarSchema = Schema(
+  name: r'StyleParamsIsar',
+  id: -4004245622109829238,
+  properties: {
+    r'colorTemp': PropertySchema(
+      id: 0,
+      name: r'colorTemp',
+      type: IsarType.long,
+    ),
+    r'colorTone': PropertySchema(
+      id: 1,
+      name: r'colorTone',
+      type: IsarType.long,
+    ),
+    r'texture': PropertySchema(
+      id: 2,
+      name: r'texture',
+      type: IsarType.long,
+    ),
+    r'tone': PropertySchema(
+      id: 3,
+      name: r'tone',
+      type: IsarType.long,
+    ),
+    r'vibrance': PropertySchema(
+      id: 4,
+      name: r'vibrance',
+      type: IsarType.long,
+    )
+  },
+  estimateSize: _styleParamsIsarEstimateSize,
+  serialize: _styleParamsIsarSerialize,
+  deserialize: _styleParamsIsarDeserialize,
+  deserializeProp: _styleParamsIsarDeserializeProp,
+);
+
+int _styleParamsIsarEstimateSize(
+  StyleParamsIsar object,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  var bytesCount = offsets.last;
+  return bytesCount;
+}
+
+void _styleParamsIsarSerialize(
+  StyleParamsIsar object,
+  IsarWriter writer,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  writer.writeLong(offsets[0], object.colorTemp);
+  writer.writeLong(offsets[1], object.colorTone);
+  writer.writeLong(offsets[2], object.texture);
+  writer.writeLong(offsets[3], object.tone);
+  writer.writeLong(offsets[4], object.vibrance);
+}
+
+StyleParamsIsar _styleParamsIsarDeserialize(
+  Id id,
+  IsarReader reader,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  final object = StyleParamsIsar(
+    colorTemp: reader.readLongOrNull(offsets[0]),
+    colorTone: reader.readLongOrNull(offsets[1]),
+    texture: reader.readLongOrNull(offsets[2]),
+    tone: reader.readLongOrNull(offsets[3]),
+    vibrance: reader.readLongOrNull(offsets[4]),
+  );
+  return object;
+}
+
+P _styleParamsIsarDeserializeProp<P>(
+  IsarReader reader,
+  int propertyId,
+  int offset,
+  Map<Type, List<int>> allOffsets,
+) {
+  switch (propertyId) {
+    case 0:
+      return (reader.readLongOrNull(offset)) as P;
+    case 1:
+      return (reader.readLongOrNull(offset)) as P;
+    case 2:
+      return (reader.readLongOrNull(offset)) as P;
+    case 3:
+      return (reader.readLongOrNull(offset)) as P;
+    case 4:
+      return (reader.readLongOrNull(offset)) as P;
+    default:
+      throw IsarError('Unknown property with id $propertyId');
+  }
+}
+
+extension StyleParamsIsarQueryFilter
+    on QueryBuilder<StyleParamsIsar, StyleParamsIsar, QFilterCondition> {
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'colorTemp',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'colorTemp',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'colorTemp',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'colorTemp',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'colorTemp',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorTempBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'colorTemp',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'colorTone',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'colorTone',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'colorTone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'colorTone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'colorTone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      colorToneBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'colorTone',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'texture',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'texture',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'texture',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'texture',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'texture',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      textureBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'texture',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'tone',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'tone',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'tone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'tone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'tone',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      toneBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'tone',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'vibrance',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'vibrance',
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'vibrance',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'vibrance',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'vibrance',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<StyleParamsIsar, StyleParamsIsar, QAfterFilterCondition>
+      vibranceBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'vibrance',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+}
+
+extension StyleParamsIsarQueryObject
+    on QueryBuilder<StyleParamsIsar, StyleParamsIsar, QFilterCondition> {}

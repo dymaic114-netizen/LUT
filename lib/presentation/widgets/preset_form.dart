@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:camera_param_carrier/application/providers/database_provider.dart';
+import 'package:camera_param_carrier/application/providers/exif_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
 import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
@@ -117,19 +118,20 @@ class _PresetFormState extends ConsumerState<PresetForm> {
     final xFile = await picker.pickImage(source: ImageSource.gallery);
     if (xFile == null) return;
 
-    setState(() => _isParsingExif = true);
+    setState(() {
+      _sampleImagePath = xFile.path;
+      _isParsingExif = true;
+    });
 
-    try {
-      final exifRepo = ref.read(exifRepositoryProvider);
-      final params = await exifRepo.parseExif(xFile.path);
+    await ref.read(exifParseProvider.notifier).parseExif(xFile.path);
 
-      setState(() => _sampleImagePath = xFile.path);
-      _fillExifParams(params);
-    } catch (_) {
-      setState(() => _sampleImagePath = xFile.path);
-    } finally {
-      setState(() => _isParsingExif = false);
-    }
+    if (!mounted) return;
+    final exifState = ref.read(exifParseProvider);
+    exifState.whenData((params) {
+      if (params != null) _fillExifParams(params);
+    });
+
+    setState(() => _isParsingExif = false);
   }
 
   void _fillExifParams(CameraParams params) {

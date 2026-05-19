@@ -33,7 +33,7 @@ class ParamGrid extends StatelessWidget {
       if (p.shutterSpeed != null)
         _ParamEntry(label: '快门', value: p.shutterSpeed!),
       if (p.aperture != null)
-        _ParamEntry(label: '光圈', value: 'f/${p.aperture}'),
+        _ParamEntry(label: '光圈', value: p.aperture!),
       if (p.focalLength != null)
         _ParamEntry(label: '焦距', value: '${p.focalLength}mm'),
       if (p.whiteBalance != null)

@@ -80,5 +80,20 @@ final exifRepositoryProvider = Provider<ExifRepository>.internal(
 );
 
 typedef ExifRepositoryRef = ProviderRef<ExifRepository>;
+String _$xiaomiRepositoryHash() => r'a31574f0c4652091bc33433179d17acecd377be9';
+
+/// See also [xiaomiRepository].
+@ProviderFor(xiaomiRepository)
+final xiaomiRepositoryProvider = Provider<XiaomiRepository>.internal(
+  xiaomiRepository,
+  name: r'xiaomiRepositoryProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$xiaomiRepositoryHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef XiaomiRepositoryRef = ProviderRef<XiaomiRepository>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

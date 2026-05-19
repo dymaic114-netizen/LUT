@@ -314,7 +314,7 @@ class XiaomiParamsMapper {
 
   static String nanosecondsToShutterDisplay(int nanoseconds) {
     if (nanoseconds <= 0) return 'Auto';
-    final seconds = nanoseconds / 1_000_000_000;
+    final seconds = nanoseconds / 1000000000;
     if (seconds >= 1) {
       return seconds == seconds.roundToDouble()
           ? '${seconds.round()}'
@@ -336,11 +336,11 @@ class XiaomiParamsMapper {
       final numerator = double.tryParse(parts[0]) ?? 1;
       final denominator = double.tryParse(parts[1]) ?? 1;
       if (denominator == 0) return null;
-      return (numerator / denominator * 1_000_000_000).round();
+      return (numerator / denominator * 1000000000).round();
     }
     final seconds = double.tryParse(cleaned);
     if (seconds == null) return null;
-    return (seconds * 1_000_000_000).round();
+    return (seconds * 1000000000).round();
   }
 
   static String? _parseApertureToXiaomi(String display) {

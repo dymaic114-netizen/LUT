@@ -1,4 +1,4 @@
-import 'package:camera_param_carrier/data/models/xiaomi_preset.dart';
+import 'package:camera_param_carrier/domain/models/xiaomi_preset.dart';
 import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 

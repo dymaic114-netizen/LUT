@@ -3,8 +3,10 @@ import 'package:camera_param_carrier/data/datasources/isar_datasource.dart';
 import 'package:camera_param_carrier/data/models/preset_card_isar.dart';
 import 'package:camera_param_carrier/data/repositories/exif_repository_impl.dart';
 import 'package:camera_param_carrier/data/repositories/preset_repository_impl.dart';
+import 'package:camera_param_carrier/data/repositories/xiaomi_repository_impl.dart';
 import 'package:camera_param_carrier/domain/repositories/exif_repository.dart';
 import 'package:camera_param_carrier/domain/repositories/preset_repository.dart';
+import 'package:camera_param_carrier/domain/repositories/xiaomi_repository.dart';
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -40,4 +42,9 @@ PresetRepository presetRepository(PresetRepositoryRef ref) {
 @Riverpod(keepAlive: true)
 ExifRepository exifRepository(ExifRepositoryRef ref) {
   return ExifRepositoryImpl();
+}
+
+@Riverpod(keepAlive: true)
+XiaomiRepository xiaomiRepository(XiaomiRepositoryRef ref) {
+  return XiaomiRepositoryImpl();
 }

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:camera_param_carrier/data/datasources/xiaomi_zip_builder.dart';
-import 'package:camera_param_carrier/data/models/xiaomi_preset.dart';
+import 'package:camera_param_carrier/domain/models/xiaomi_preset.dart';
 import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';

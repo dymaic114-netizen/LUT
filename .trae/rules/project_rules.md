@@ -40,7 +40,6 @@ lib/
 │   ├── theme/
 │   ├── utils/
 │   │   ├── shutter_speed_formatter.dart
-│   │   ├── pixel_ratio_calculator.dart
 │   │   └── file_cleanup_service.dart
 │   └── failures/
 │       └── app_failure.dart
@@ -67,27 +66,19 @@ lib/
 │   └── providers/
 │       ├── preset_provider.dart
 │       ├── preset_filter_provider.dart
-│       ├── exif_provider.dart
-│       └── export_provider.dart
+│       └── exif_provider.dart
 ├── presentation/
 │   ├── pages/
 │   │   ├── home/
 │   │   ├── extract/
 │   │   ├── preset_detail/
-│   │   ├── preset_edit/
-│   │   └── export/
+│   │   └── preset_edit/
 │   ├── widgets/
 │   │   ├── preset_card_widget.dart
 │   │   ├── param_grid.dart
 │   │   └── tag_chip.dart
-│   └── templates/
-│       ├── template_base.dart
-│       ├── pure_white_template.dart
-│       ├── dark_template.dart
-│       └── retro_template.dart
 ├── platform/
-│   ├── exif_bridge.dart
-│   └── memory_bridge.dart
+│   └── exif_bridge.dart
 └── shaders/
     └── lut_preview.frag
 ```
@@ -178,17 +169,9 @@ lib/
 ## Shader 规则 (Phase 3)
 
 - LUT 查找**直接在 sRGB 空间进行**，不做 gamma 转换（大多数 LUT 在 sRGB 空间设计）
-- LUT size **必须为完全平方数**（如 8、64、256），非完全平方数 (32、128) 在解析层抛出 ArgumentError
+- LUT 3D SIZE 为每轴采样点数（如 8、17、32、64、128），解析时验证数据完整性（size^3 个 RGB 三元组），size < 2 抛出 ArgumentError
 - 使用 `uniform float uLutSize` 动态传入 LUT 尺寸，禁止硬编码
 - LUT 解析 CPU 密集操作放入 `compute()`
-
-## 长图导出规则
-
-- `RepaintBoundary.toImage()` **必须等待渲染完成**：先 `await WidgetsBinding.instance.endOfFrame`，再检查 `boundary.hasSize`
-- 长图最大高度 4096px，超过自动分页
-- `pixelRatio` 动态计算（根据内容高度调整）
-- 图片解码使用 `targetWidth` 降采样
-- 渲染完立即 `image.dispose()`
 
 ## App 初始化顺序（严格遵守）
 
@@ -216,7 +199,6 @@ lib/
 | 冷启动 | < 2s | `adb shell am start -W com.cameraparam.camera_param_carrier/.MainActivity` |
 | 列表滚动帧率 | ≥ 55fps | `adb shell dumpsys gfxinfo com.cameraparam.camera_param_carrier` |
 | EXIF 解析 | < 100ms | Stopwatch 计时 |
-| 长图导出 (10张) | < 5s | Stopwatch 计时 |
 | 内存峰值 | < 200MB | `adb shell dumpsys meminfo com.cameraparam.camera_param_carrier` |
 
 ### 崩溃监控
@@ -254,7 +236,7 @@ lib/
 
 | Phase | 内容 | 状态 |
 |-------|------|------|
-| Phase 1 | MVP：EXIF 解析 + 预设 CRUD + 标签管理 + 参数复制 + 长图导出 | 当前 |
+| Phase 1 | MVP：EXIF 解析 + 预设 CRUD + 标签管理 + 参数复制 | 当前 |
 | Phase 1.5 | 稳定化：Crashlytics 接入 + 性能优化 | 待定 |
 | Phase 2 | 小米深度适配：文件名编码映射 + ZIP 打包 + 一键导入 | 待定 |
-| Phase 3 | 体验优化：LUT 渲染预览 + 更多模板 + 引导 | 待定 |
+| Phase 3 | 体验优化：LUT 渲染预览 + 引导 | 待定 |
