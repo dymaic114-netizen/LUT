@@ -221,6 +221,8 @@ class _HomePageState extends ConsumerState<HomePage>
                   PopupMenuButton<String>(
                     onSelected: (value) {
                       switch (value) {
+                        case 'lut_library':
+                          context.push('/lut-library');
                         case 'import':
                           _navigateToXiaomiImport(context);
                         case 'export_light':
@@ -238,6 +240,16 @@ class _HomePageState extends ConsumerState<HomePage>
                       }
                     },
                     itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'lut_library',
+                        child: Row(
+                          children: [
+                            Icon(Icons.palette_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('LUT 滤镜库'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'import',
                         child: Row(

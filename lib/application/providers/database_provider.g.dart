@@ -6,7 +6,7 @@ part of 'database_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$isarHash() => r'37cbf9d963101c9ed6d1b7f2921aa6d717b059c8';
+String _$isarHash() => r'b693dcb96189e428e1f5105a4ea2a965a55b948d';
 
 /// See also [isar].
 @ProviderFor(isar)

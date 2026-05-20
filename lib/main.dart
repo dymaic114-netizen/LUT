@@ -1,6 +1,7 @@
 import 'package:camera_param_carrier/app.dart';
 import 'package:camera_param_carrier/application/providers/database_provider.dart';
 import 'package:camera_param_carrier/core/utils/file_cleanup_service.dart';
+import 'package:camera_param_carrier/data/models/lut_item_isar.dart';
 import 'package:camera_param_carrier/data/models/preset_card_isar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +16,7 @@ void main() async {
 
   final dir = await getApplicationDocumentsDirectory();
   final isar = Isar.getInstance() ??
-      await Isar.open([PresetCardIsarSchema], directory: dir.path);
+      await Isar.open([PresetCardIsarSchema, LutItemIsarSchema], directory: dir.path);
 
   await FileCleanupService.cleanupTempFiles();
 

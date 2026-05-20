@@ -4,6 +4,20 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+class LutMetadata {
+  const LutMetadata({
+    required this.size,
+    this.name,
+    this.author,
+    this.description,
+  });
+
+  final String? name;
+  final String? author;
+  final String? description;
+  final int size;
+}
+
 class LutParseResult {
   const LutParseResult({
     required this.pixels,
@@ -17,6 +31,48 @@ class LutParseResult {
 }
 
 class LutParser {
+  static Future<LutMetadata> parseMetadata(String cubeFilePath) async {
+    final file = File(cubeFilePath);
+    final lines = await file.readAsLines();
+
+    String? name;
+    String? author;
+    String? description;
+    int size = 32;
+
+    for (final line in lines.take(50)) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+
+      if (trimmed.startsWith('TITLE')) {
+        final match = RegExp(r'TITLE\s+"([^"]+)"').firstMatch(trimmed);
+        if (match != null) name = match.group(1);
+      } else if (trimmed.startsWith('LUT_3D_SIZE')) {
+        size = int.parse(trimmed.split(RegExp(r'\s+')).last);
+      } else if (trimmed.startsWith('#')) {
+        final comment = trimmed.substring(1).trim();
+        final authorMatch = RegExp(r'Author:\s*(.+)', caseSensitive: false)
+            .firstMatch(comment);
+        if (authorMatch != null) {
+          author = authorMatch.group(1)?.trim();
+          continue;
+        }
+        final descMatch = RegExp(r'Description:\s*(.+)', caseSensitive: false)
+            .firstMatch(comment);
+        if (descMatch != null) {
+          description = descMatch.group(1)?.trim();
+        }
+      }
+    }
+
+    return LutMetadata(
+      size: size,
+      name: name,
+      author: author,
+      description: description,
+    );
+  }
+
   static Future<({ui.Image texture, int size})> parseCubeFileToTexture(
     String cubeFilePath,
   ) async {

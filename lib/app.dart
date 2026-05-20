@@ -1,6 +1,8 @@
 import 'package:camera_param_carrier/presentation/pages/export/export_page.dart';
 import 'package:camera_param_carrier/presentation/pages/extract/extract_page.dart';
 import 'package:camera_param_carrier/presentation/pages/home/home_page.dart';
+import 'package:camera_param_carrier/presentation/pages/lut/lut_library_page.dart';
+import 'package:camera_param_carrier/presentation/pages/lut/lut_preview_page.dart';
 import 'package:camera_param_carrier/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_detail/preset_detail_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_edit/preset_edit_page.dart';
@@ -41,6 +43,17 @@ final _router = GoRouter(
       builder: (context, state) {
         final uuid = state.pathParameters['uuid']!;
         return ExportPage(uuid: uuid);
+      },
+    ),
+    GoRoute(
+      path: '/lut-library',
+      builder: (context, state) => const LutLibraryPage(),
+    ),
+    GoRoute(
+      path: '/lut/:uuid',
+      builder: (context, state) {
+        final uuid = state.pathParameters['uuid']!;
+        return LutPreviewPage(uuid: uuid);
       },
     ),
     GoRoute(

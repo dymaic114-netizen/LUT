@@ -1,5 +1,7 @@
 import 'package:camera_param_carrier/data/datasources/file_datasource.dart';
 import 'package:camera_param_carrier/data/datasources/isar_datasource.dart';
+import 'package:camera_param_carrier/data/datasources/lut_datasource.dart';
+import 'package:camera_param_carrier/data/models/lut_item_isar.dart';
 import 'package:camera_param_carrier/data/models/preset_card_isar.dart';
 import 'package:camera_param_carrier/data/repositories/exif_repository_impl.dart';
 import 'package:camera_param_carrier/data/repositories/preset_repository_impl.dart';
@@ -18,7 +20,7 @@ Future<Isar> isar(IsarRef ref) async {
   final dir = await getApplicationDocumentsDirectory();
   final instance = Isar.getInstance();
   if (instance != null) return instance;
-  return Isar.open([PresetCardIsarSchema], directory: dir.path);
+  return Isar.open([PresetCardIsarSchema, LutItemIsarSchema], directory: dir.path);
 }
 
 @Riverpod(keepAlive: true)
