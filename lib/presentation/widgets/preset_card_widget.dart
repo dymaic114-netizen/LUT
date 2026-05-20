@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
 import 'package:flutter/material.dart';
@@ -23,65 +22,64 @@ class PresetCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      elevation: isSelected ? 0 : 1,
-      shape: isSelected
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colorScheme.primary, width: 2),
-            )
-          : null,
-      child: InkWell(
-        onTap: onTap != null ? () => onTap!(preset) : null,
-        onLongPress: onLongPress != null ? () => onLongPress!(preset) : null,
+    final hasImage = _hasImage();
+
+    return GestureDetector(
+      onTap: onTap != null ? () => onTap!(preset) : null,
+      onLongPress: onLongPress != null ? () => onLongPress!(preset) : null,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: isSelected
+              ? Border.all(color: colorScheme.primary, width: 2)
+              : null,
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Flexible(
-                  child: _buildThumbnail(colorScheme),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          preset.name,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _TypeTag(type: preset.type),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: _CoreParamsText(params: preset.parameters),
-                ),
-              ],
+            // Image or placeholder
+            hasImage ? _buildImage() : _buildPlaceholder(colorScheme),
+
+            // Bottom gradient overlay with text
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildBottomOverlay(),
             ),
+
+            // Type dot — top right
+            if (hasImage)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: _TypeDot(type: preset.type),
+              ),
+
+            // Selection indicator
             if (selectionMode)
               Positioned(
                 top: 6,
-                right: 6,
+                left: 6,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 200),
                   child: isSelected
                       ? Icon(Icons.check_circle,
                           color: colorScheme.primary, size: 24)
-                      : Icon(Icons.radio_button_unchecked,
-                          color: colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.5),
-                          size: 24),
+                      : Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.3),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.radio_button_unchecked,
+                              color: Colors.white.withValues(alpha: 0.7),
+                              size: 24),
+                        ),
                 ),
               ),
           ],
@@ -90,108 +88,139 @@ class PresetCardWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildThumbnail(ColorScheme colorScheme) {
-    if (preset.thumbnailPath != null) {
-      final file = File(preset.thumbnailPath!);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          errorBuilder: (_, _, _) => _PlaceholderIcon(colorScheme: colorScheme),
-        );
-      }
+  bool _hasImage() {
+    if (preset.thumbnailPath != null &&
+        File(preset.thumbnailPath!).existsSync()) {
+      return true;
     }
-
-    if (preset.sampleImagePath != null) {
-      final file = File(preset.sampleImagePath!);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          errorBuilder: (_, _, _) => _PlaceholderIcon(colorScheme: colorScheme),
-        );
-      }
+    if (preset.sampleImagePath != null &&
+        File(preset.sampleImagePath!).existsSync()) {
+      return true;
     }
-
-    return _PlaceholderIcon(colorScheme: colorScheme);
+    return false;
   }
-}
 
-class _PlaceholderIcon extends StatelessWidget {
-  const _PlaceholderIcon({required this.colorScheme});
+  Widget _buildImage() {
+    final path = preset.thumbnailPath ?? preset.sampleImagePath;
+    if (path == null) return const SizedBox.shrink();
 
-  final ColorScheme colorScheme;
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPlaceholder(ColorScheme colorScheme) {
     return Container(
-      color: colorScheme.surfaceContainerHighest,
-      child: Icon(
-        Icons.photo_camera_outlined,
-        size: 48,
-        color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+      color: colorScheme.surfaceContainerHigh,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.photo_camera_outlined,
+            size: 36,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            preset.name,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomOverlay() {
+    final params = preset.parameters;
+    final paramParts = <String>[
+      if (params?.iso != null) 'ISO ${params!.iso}',
+      if (params?.shutterSpeed != null) params!.shutterSpeed!,
+      if (params?.aperture != null) params!.aperture!,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 24, 10, 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.6),
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            preset.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (paramParts.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              paramParts.join(' · '),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 10,
+                height: 1.2,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-class _TypeTag extends StatelessWidget {
-  const _TypeTag({required this.type});
+class _TypeDot extends StatelessWidget {
+  const _TypeDot({required this.type});
 
   final PresetType type;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final (label, color) = switch (type) {
-      PresetType.manual => ('M', colorScheme.tertiary),
-      PresetType.style => ('S', colorScheme.secondary),
+    final color = switch (type) {
+      PresetType.manual => colorScheme.tertiary,
+      PresetType.style => colorScheme.secondary,
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      width: 8,
+      height: 8,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-class _CoreParamsText extends StatelessWidget {
-  const _CoreParamsText({required this.params});
-
-  final CameraParams? params;
-
-  @override
-  Widget build(BuildContext context) {
-    if (params == null) return const SizedBox.shrink();
-
-    final parts = <String>[
-      if (params!.iso != null) 'ISO ${params!.iso}',
-      if (params!.shutterSpeed != null) params!.shutterSpeed!,
-      if (params!.aperture != null) params!.aperture!,
-    ];
-
-    if (parts.isEmpty) return const SizedBox.shrink();
-
-    return Text(
-      parts.join('  ·  '),
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 4,
           ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+        ],
+      ),
     );
   }
 }

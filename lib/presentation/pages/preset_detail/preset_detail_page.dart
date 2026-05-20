@@ -104,7 +104,7 @@ class _DetailContentState extends State<_DetailContent> {
   int? _lutSize;
   bool _loadingLut = false;
   String? _lutError;
-  bool _showSlider = false;
+  bool _showSlider = true;
 
   PresetCard get card => widget.card;
 
@@ -144,11 +144,13 @@ class _DetailContentState extends State<_DetailContent> {
     setState(() => _loadingLut = true);
     try {
       final sourceBytes = await File(card.sampleImagePath!).readAsBytes();
-      final sourceCodec = await ui.instantiateImageCodec(sourceBytes, targetWidth: 1080);
+      final sourceCodec =
+          await ui.instantiateImageCodec(sourceBytes, targetWidth: 1080);
       final sourceFrame = await sourceCodec.getNextFrame();
       _sourceImage = sourceFrame.image;
 
-      final result = await LutParser.parseCubeFileToTexture(card.lutFilePath!);
+      final result =
+          await LutParser.parseCubeFileToTexture(card.lutFilePath!);
       _lutTexture = result.texture;
       _lutSize = result.size;
     } catch (e) {
@@ -163,60 +165,121 @@ class _DetailContentState extends State<_DetailContent> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    final hasLut = card.lutFilePath != null && card.sampleImagePath != null;
+    final paramCount = _countParams();
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Hero image area — LUT preview or sample image
           if (card.sampleImagePath != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.file(
-                File(card.sampleImagePath!),
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-          if (card.lutFilePath != null) ...[
-            const SizedBox(height: 16),
-            _LutPreviewSection(
-              loading: _loadingLut,
-              error: _lutError,
-              sourceImage: _sourceImage,
-              lutTexture: _lutTexture,
-              lutSize: _lutSize,
-              showSlider: _showSlider,
-              onToggleSlider: () => setState(() => _showSlider = !_showSlider),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  card.name,
-                  style: theme.textTheme.headlineSmall,
+            hasLut
+                ? _LutPreviewSection(
+                    loading: _loadingLut,
+                    error: _lutError,
+                    sourceImage: _sourceImage,
+                    lutTexture: _lutTexture,
+                    lutSize: _lutSize,
+                    showSlider: _showSlider,
+                    onToggleSlider: () =>
+                        setState(() => _showSlider = !_showSlider),
+                  )
+                : ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(16),
+                      bottomRight: Radius.circular(16),
+                    ),
+                    child: Image.file(
+                      File(card.sampleImagePath!),
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Name + type
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        card.name,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                    _TypeTag(type: card.type),
+                  ],
                 ),
-              ),
-              _TypeTag(type: card.type),
-            ],
+
+                const SizedBox(height: 12),
+
+                // Collapsible camera params
+                if (paramCount > 0)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
+                    initiallyExpanded: false,
+                    dense: true,
+                    title: Text(
+                      '相机参数 · ${paramCount}项',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    children: [
+                      ParamGrid(params: card.parameters),
+                    ],
+                  ),
+
+                // Collapsible style params
+                if (card.styleParams != null)
+                  _StyleParamsTile(styleParams: card.styleParams!),
+
+                const SizedBox(height: 8),
+
+                // Notes — compact chips
+                _NotesChips(notes: card.notes, deviceModel: card.parameters?.deviceModel),
+
+                // Tags
+                if (card.tags.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: card.tags.map((tag) => Chip(
+                      label: Text(tag, style: theme.textTheme.labelSmall),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    )).toList(),
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          ParamGrid(params: card.parameters),
-          if (card.styleParams != null) ...[
-            const SizedBox(height: 12),
-            _StyleParamsSection(styleParams: card.styleParams!),
-          ],
-          const SizedBox(height: 16),
-          _NotesSection(notes: card.notes),
-          if (card.tags.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            _TagsSection(tags: card.tags, colorScheme: colorScheme),
-          ],
         ],
       ),
     );
+  }
+
+  int _countParams() {
+    final p = card.parameters;
+    if (p == null) return 0;
+    var count = 0;
+    if (p.iso != null) count++;
+    if (p.shutterSpeed != null) count++;
+    if (p.aperture != null) count++;
+    if (p.focalLength != null) count++;
+    if (p.whiteBalance != null) count++;
+    if (p.exposureComp != null) count++;
+    if (p.focusMode != null) count++;
+    if (p.deviceModel != null) count++;
+    return count;
   }
 }
 
@@ -241,72 +304,81 @@ class _LutPreviewSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    if (loading) {
+      return const SizedBox(
+        height: 260,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (error != null) {
+      return SizedBox(
+        height: 260,
+        child: Center(
+          child: Text('LUT 加载失败', style: Theme.of(context).textTheme.bodySmall),
+        ),
+      );
+    }
+
+    if (sourceImage == null || lutTexture == null || lutSize == null) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.palette_outlined, size: 18, color: theme.colorScheme.secondary),
-            const SizedBox(width: 6),
-            Text('LUT 预览', style: theme.textTheme.titleSmall),
-            const Spacer(),
-            if (sourceImage != null && lutTexture != null)
-              TextButton.icon(
-                onPressed: onToggleSlider,
-                icon: Icon(showSlider ? Icons.image_outlined : Icons.compare_outlined, size: 16),
-                label: Text(showSlider ? '单独预览' : '滑动对比'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (loading)
-          const Center(child: Padding(
-            padding: EdgeInsets.all(24),
-            child: CircularProgressIndicator(),
-          ))
-        else if (error != null)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
-                const SizedBox(width: 8),
-                Expanded(child: Text('LUT 加载失败: $error',
-                    style: TextStyle(color: theme.colorScheme.onErrorContainer, fontSize: 12))),
-              ],
-            ),
-          )
-        else if (sourceImage != null && lutTexture != null && lutSize != null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: showSlider
-                ? BeforeAfterSlider(
-                    beforeWidget: RawImage(image: sourceImage!, fit: BoxFit.cover),
-                    afterWidget: LutPreviewWidget(
-                      sourceImage: sourceImage!,
-                      lutTexture: lutTexture!,
-                      lutSize: lutSize!,
-                    ),
-                  )
-                : LutPreviewWidget(
+        ClipRRect(
+          borderRadius: const BorderRadius.only(
+            bottomLeft: Radius.circular(16),
+            bottomRight: Radius.circular(16),
+          ),
+          child: showSlider
+              ? BeforeAfterSlider(
+                  beforeWidget:
+                      RawImage(image: sourceImage!, fit: BoxFit.cover),
+                  afterWidget: LutPreviewWidget(
                     sourceImage: sourceImage!,
                     lutTexture: lutTexture!,
                     lutSize: lutSize!,
                   ),
+                )
+              : LutPreviewWidget(
+                  sourceImage: sourceImage!,
+                  lutTexture: lutTexture!,
+                  lutSize: lutSize!,
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Row(
+            children: [
+              Icon(Icons.palette_outlined,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Text('LUT 预览',
+                  style: Theme.of(context).textTheme.labelSmall),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: onToggleSlider,
+                icon: Icon(
+                    showSlider ? Icons.image_outlined : Icons.compare_outlined,
+                    size: 14),
+                label: Text(showSlider ? '单独预览' : '滑动对比',
+                    style: const TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }
 }
 
-class _StyleParamsSection extends StatelessWidget {
-  const _StyleParamsSection({required this.styleParams});
+class _StyleParamsTile extends StatelessWidget {
+  const _StyleParamsTile({required this.styleParams});
 
   final dynamic styleParams;
 
@@ -326,11 +398,18 @@ class _StyleParamsSection extends StatelessWidget {
 
     if (entries.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
+      initiallyExpanded: false,
+      dense: true,
+      title: Text(
+        '风格参数 · ${entries.length}项',
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
       children: [
-        Text('风格参数', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -339,23 +418,30 @@ class _StyleParamsSection extends StatelessWidget {
           padding: EdgeInsets.zero,
           mainAxisSpacing: 4,
           crossAxisSpacing: 8,
-          children: entries.map((e) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              children: [
-                Text(e.label, style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant)),
-                const SizedBox(width: 6),
-                Expanded(child: Text(e.value, style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w500, color: colorScheme.onSurface),
-                  overflow: TextOverflow.ellipsis)),
-              ],
-            ),
-          )).toList(),
+          children: entries
+              .map((e) => Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(e.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant)),
+                        const SizedBox(width: 6),
+                        Expanded(
+                            child: Text(e.value,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: colorScheme.onSurface),
+                                overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  ))
+              .toList(),
         ),
       ],
     );
@@ -366,6 +452,60 @@ class _StyleEntry {
   const _StyleEntry(this.label, this.value);
   final String label;
   final String value;
+}
+
+class _NotesChips extends StatelessWidget {
+  const _NotesChips({required this.notes, this.deviceModel});
+
+  final PresetNotes? notes;
+  final String? deviceModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final chips = <_NoteChipData>[
+      if (notes?.location != null)
+        _NoteChipData(Icons.location_on_outlined, notes!.location!),
+      if (notes?.weather != null)
+        _NoteChipData(Icons.wb_sunny_outlined, notes!.weather!),
+      if (notes?.lighting != null)
+        _NoteChipData(Icons.light_mode_outlined, notes!.lighting!),
+      if (notes?.accessories != null)
+        _NoteChipData(Icons.camera_alt_outlined, notes!.accessories!),
+      if (deviceModel != null)
+        _NoteChipData(Icons.phone_android_outlined, deviceModel!),
+    ];
+
+    if (notes?.userNotes != null) {
+      chips.add(_NoteChipData(Icons.notes_outlined, notes!.userNotes!));
+    }
+
+    if (chips.isEmpty) return const SizedBox.shrink();
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: chips
+          .map((c) => Chip(
+                avatar: Icon(c.icon, size: 14, color: colorScheme.onSurfaceVariant),
+                label: Text(c.text,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant)),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+              ))
+          .toList(),
+    );
+  }
+}
+
+class _NoteChipData {
+  const _NoteChipData(this.icon, this.text);
+  final IconData icon;
+  final String text;
 }
 
 class _TypeTag extends StatelessWidget {
@@ -395,91 +535,6 @@ class _TypeTag extends StatelessWidget {
           color: color,
         ),
       ),
-    );
-  }
-}
-
-class _NotesSection extends StatelessWidget {
-  const _NotesSection({required this.notes});
-
-  final PresetNotes? notes;
-
-  @override
-  Widget build(BuildContext context) {
-    if (notes == null) return const SizedBox.shrink();
-
-    final entries = <_NoteEntry>[
-      if (notes!.location != null)
-        _NoteEntry(icon: Icons.location_on_outlined, text: notes!.location!),
-      if (notes!.weather != null)
-        _NoteEntry(icon: Icons.wb_sunny_outlined, text: notes!.weather!),
-      if (notes!.lighting != null)
-        _NoteEntry(icon: Icons.light_mode_outlined, text: notes!.lighting!),
-      if (notes!.accessories != null)
-        _NoteEntry(icon: Icons.camera_alt_outlined, text: notes!.accessories!),
-      if (notes!.userNotes != null)
-        _NoteEntry(icon: Icons.notes_outlined, text: notes!.userNotes!),
-    ];
-
-    if (entries.isEmpty) return const SizedBox.shrink();
-
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('备注', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        ...entries.map((e) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(e.icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(e.text, style: theme.textTheme.bodyMedium),
-                  ),
-                ],
-              ),
-            )),
-      ],
-    );
-  }
-}
-
-class _NoteEntry {
-  const _NoteEntry({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-}
-
-class _TagsSection extends StatelessWidget {
-  const _TagsSection({required this.tags, required this.colorScheme});
-
-  final List<String> tags;
-  final ColorScheme colorScheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('标签', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: tags.map((tag) {
-            return Chip(
-              label: Text(tag),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            );
-          }).toList(),
-        ),
-      ],
     );
   }
 }

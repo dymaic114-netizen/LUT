@@ -310,26 +310,25 @@ class _PresetFormState extends ConsumerState<PresetForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Photo + LUT row — primary actions
           _buildImagePicker(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          if (_type == PresetType.style)
+            _buildLutFilePicker(),
+          if (_type == PresetType.style)
+            const SizedBox(height: 10),
           _buildNameField(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _buildTypeSelector(),
           const SizedBox(height: 16),
-          _buildSceneTemplates(),
-          const SizedBox(height: 12),
-          _buildSmartImportButton(),
-          const SizedBox(height: 16),
+
+          // Params section — optional, visually de-emphasized
           _buildParamsSection(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _buildStyleParamsSection(),
-          const SizedBox(height: 16),
-          if (_type == PresetType.style) ...[
-            _buildLutFilePicker(),
-            const SizedBox(height: 16),
-          ],
+          const SizedBox(height: 12),
           _buildNotesSection(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _buildTagSection(),
           const SizedBox(height: 24),
           _buildSaveButton(),
@@ -444,10 +443,28 @@ class _PresetFormState extends ConsumerState<PresetForm> {
   }
 
   Widget _buildSmartImportButton() {
-    return OutlinedButton.icon(
-      onPressed: () => ParamImportSheet.show(context, _applyParsedParams),
-      icon: const Icon(Icons.auto_awesome),
-      label: const Text('智能识别'),
+    return InkWell(
+      onTap: () => ParamImportSheet.show(context, _applyParsedParams),
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_awesome,
+                size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Text('智能识别',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                )),
+          ],
+        ),
+      ),
     );
   }
 
@@ -518,10 +535,25 @@ class _PresetFormState extends ConsumerState<PresetForm> {
   }
 
   Widget _buildParamsSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(top: 8, bottom: 4),
+      initiallyExpanded: _isEditMode,
+      title: Row(
+        children: [
+          Text('参数（可选）',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              )),
+          const SizedBox(width: 8),
+          _buildSmartImportButton(),
+        ],
+      ),
       children: [
-        Text('摄影参数', style: Theme.of(context).textTheme.titleSmall),
+        _buildSceneTemplates(),
         const SizedBox(height: 8),
         _buildParamField(
           controller: _isoController,
@@ -573,18 +605,7 @@ class _PresetFormState extends ConsumerState<PresetForm> {
     TextInputType? keyboardType,
   }) {
     final isExifFilled = _exifFilledFields.contains(exifKey);
-    final isEmpty = controller.text.isEmpty;
-
-    final borderColor = isExifFilled
-        ? Colors.green
-        : isEmpty
-            ? Colors.orange
-            : null;
-
-    final suffix = isEmpty && !isExifFilled
-        ? const Text('待补全',
-            style: TextStyle(color: Colors.orange, fontSize: 12))
-        : null;
+    final borderColor = isExifFilled ? Colors.green : null;
 
     return TextFormField(
       controller: controller,
@@ -595,16 +616,6 @@ class _PresetFormState extends ConsumerState<PresetForm> {
         border: const OutlineInputBorder(),
         enabledBorder: borderColor != null
             ? OutlineInputBorder(borderSide: BorderSide(color: borderColor))
-            : null,
-        suffixIcon: suffix != null
-            ? Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Align(
-                  widthFactor: 0,
-                  alignment: Alignment.centerRight,
-                  child: suffix,
-                ),
-              )
             : null,
       ),
       onChanged: (_) => setState(() {}),

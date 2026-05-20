@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:camera_param_carrier/application/providers/backup_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_filter_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
@@ -7,6 +9,7 @@ import 'package:camera_param_carrier/presentation/widgets/preset_card_widget.dar
 import 'package:camera_param_carrier/presentation/widgets/tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -381,27 +384,50 @@ class _PresetGrid extends StatelessWidget {
   final ValueChanged<PresetCard> onTap;
   final ValueChanged<PresetCard> onLongPress;
 
+  /// Estimate card height based on whether it has an image.
+  /// Cards with images get varied heights for waterfall effect.
+  double _cellHeight(PresetCard preset) {
+    final hasImage = _hasImage(preset);
+    if (!hasImage) return 120; // Short card for no-image presets
+    // Alternate between taller and shorter for visual variety
+    final index = presets.indexOf(preset);
+    return index.isEven ? 220.0 : 280.0;
+  }
+
+  bool _hasImage(PresetCard preset) {
+    if (preset.thumbnailPath != null &&
+        File(preset.thumbnailPath!).existsSync()) {
+      return true;
+    }
+    if (preset.sampleImagePath != null &&
+        File(preset.sampleImagePath!).existsSync()) {
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.72,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
+    return MasonryGridView.count(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 80),
+      crossAxisCount: 2,
+      mainAxisSpacing: 6,
+      crossAxisSpacing: 6,
       itemCount: presets.length,
       itemBuilder: (context, index) {
         final preset = presets[index];
         final selected = selectedUuids.contains(preset.uuid);
-        return PresetCardWidget(
-          key: ValueKey(preset.uuid),
-          preset: preset,
-          isSelected: selected,
-          selectionMode: selectionMode,
-          onTap: onTap,
-          onLongPress: onLongPress,
+        final height = _cellHeight(preset);
+        return SizedBox(
+          height: height,
+          child: PresetCardWidget(
+            key: ValueKey(preset.uuid),
+            preset: preset,
+            isSelected: selected,
+            selectionMode: selectionMode,
+            onTap: onTap,
+            onLongPress: onLongPress,
+          ),
         );
       },
     );
