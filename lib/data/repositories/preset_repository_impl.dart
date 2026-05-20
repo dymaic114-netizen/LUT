@@ -124,6 +124,13 @@ class PresetRepositoryImpl implements PresetRepository {
   }
 
   @override
+  Future<void> deleteAll(List<String> uuids) async {
+    for (final uuid in uuids) {
+      await delete(uuid);
+    }
+  }
+
+  @override
   Future<List<String>> getAllTags() async {
     final freq = await _isarDs.getTagFrequency();
     return freq.keys.toList();

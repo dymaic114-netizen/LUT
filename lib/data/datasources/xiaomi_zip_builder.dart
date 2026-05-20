@@ -85,19 +85,25 @@ class XiaomiZipBuilder {
     final builder = XiaomiPresetDataBuilder();
     builder.applyZipFileName(zipFileName);
 
-    // v_2/v_3 overrides filename-based type detection
     for (final file in archive) {
-      if (file.name.startsWith('p_pref_')) {
-        builder.applyEntry(file.name);
+      final name = file.name;
+      // Handle entries that may be inside a directory
+      final baseName = name.contains('/')
+          ? name.substring(name.lastIndexOf('/') + 1)
+          : name;
+      if (baseName.startsWith('p_pref_')) {
+        builder.applyEntry(baseName);
       }
     }
 
-    // Check version markers after entries (v_2/v_3 takes precedence)
-    for (final file in archive) {
-      if (file.name == 'v_2') {
-        builder.type = XiaomiPresetType.style;
-      } else if (file.name == 'v_3') {
-        builder.type = XiaomiPresetType.manual;
+    // v_2/v_3 only as fallback when filename parsing fails
+    if (builder.type == null) {
+      for (final file in archive) {
+        if (file.name == 'v_2') {
+          builder.type = XiaomiPresetType.style;
+        } else if (file.name == 'v_3') {
+          builder.type = XiaomiPresetType.manual;
+        }
       }
     }
 

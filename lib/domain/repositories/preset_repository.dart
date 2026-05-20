@@ -17,5 +17,7 @@ abstract class PresetRepository {
 
   Future<void> delete(String uuid);
 
+  Future<void> deleteAll(List<String> uuids);
+
   Future<List<String>> getAllTags();
 }

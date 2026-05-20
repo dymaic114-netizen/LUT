@@ -66,7 +66,10 @@ class ExportCanvasPainter {
     }
     height += 80;
     height += _paramRowCount(card.parameters) * 64 + 40;
-    if (card.styleParams != null) height += 120;
+    if (card.styleParams != null) {
+      final styleCount = _styleParamRowCount(card.styleParams!);
+      height += styleCount > 0 ? (styleCount / 2).ceil() * 64 + 40 : 0;
+    }
     if (card.notes != null) height += _notesHeight(card.notes!);
     if (card.tags.isNotEmpty) height += 80;
     height += 120;
@@ -84,6 +87,16 @@ class ExportCanvasPainter {
     if (p.exposureComp != null) count++;
     if (p.focusMode != null) count++;
     if (p.deviceModel != null) count++;
+    return count;
+  }
+
+  int _styleParamRowCount(StyleParams sp) {
+    var count = 0;
+    if (sp.tone != null) count++;
+    if (sp.colorTemp != null) count++;
+    if (sp.colorTone != null) count++;
+    if (sp.vibrance != null) count++;
+    if (sp.texture != null) count++;
     return count;
   }
 

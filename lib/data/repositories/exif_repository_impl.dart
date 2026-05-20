@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:camera_param_carrier/domain/models/camera_params.dart';
 import 'package:camera_param_carrier/domain/repositories/exif_repository.dart';
 import 'package:flutter/foundation.dart';
@@ -27,7 +29,28 @@ class ExifRepositoryImpl implements ExifRepository {
 
   @override
   Future<CameraParams> parseExif(String filePath) async {
-    // Try native_exif first
+    // Primary: MethodChannel ExifInterface (covers more tags)
+    final ext = filePath.substring(filePath.lastIndexOf('.')).toLowerCase();
+    if (ext == '.jpg' || ext == '.jpeg' || ext == '.tiff' || ext == '.tif' || ext == '.heic' || ext == '.heif') {
+      try {
+        final result = await _channel.invokeMethod<Map>('readExif', {'path': filePath});
+        if (result != null) {
+          final attrs = <String, String?>{};
+          for (final entry in result.entries) {
+            attrs[entry.key.toString()] = entry.value?.toString();
+          }
+          debugPrint('EXIF ExifInterface attrs: $attrs');
+          final params = _mapToCameraParams(attrs);
+          if (params.iso != null || params.shutterSpeed != null || params.aperture != null) {
+            return params;
+          }
+        }
+      } catch (e) {
+        debugPrint('EXIF ExifInterface failed: $e');
+      }
+    }
+
+    // Fallback: native_exif
     try {
       final exif = await Exif.fromPath(filePath);
       final tags = await exif.getAttributes();
@@ -43,24 +66,6 @@ class ExifRepositoryImpl implements ExifRepository {
       }
     } catch (e) {
       debugPrint('EXIF native_exif failed: $e');
-    }
-
-    // Fallback: MethodChannel ExifInterface
-    final ext = filePath.substring(filePath.lastIndexOf('.')).toLowerCase();
-    if (ext == '.jpg' || ext == '.jpeg' || ext == '.tiff' || ext == '.tif') {
-      try {
-        final result = await _channel.invokeMethod<Map>('readExif', {'path': filePath});
-        if (result != null) {
-          final attrs = <String, String?>{};
-          for (final entry in result.entries) {
-            attrs[entry.key.toString()] = entry.value?.toString();
-          }
-          debugPrint('EXIF ExifInterface attrs: $attrs');
-          return _mapToCameraParams(attrs);
-        }
-      } catch (e) {
-        debugPrint('EXIF ExifInterface failed: $e');
-      }
     }
 
     return const CameraParams();
@@ -112,6 +117,12 @@ class ExifRepositoryImpl implements ExifRepository {
       if (fNum != null) {
         aperture = 'f/$fNum';
       }
+    } else if (attrs['ApertureValue'] != null) {
+      final av = num.tryParse(attrs['ApertureValue']!);
+      if (av != null) {
+        final fNum = math.pow(2, av / 2);
+        aperture = 'f/${fNum.toStringAsFixed(1)}';
+      }
     }
 
     String? focalLength;
@@ -128,13 +139,25 @@ class ExifRepositoryImpl implements ExifRepository {
     }
 
     int? whiteBalance;
+    // WhiteBalance: 0 = auto, 1 = manual
+    // Some devices also store ColorTemperature separately
     if (attrs['WhiteBalance'] != null) {
       final wbVal = attrs['WhiteBalance']!.trim();
       if (wbVal == '1') {
-        whiteBalance = 1;
+        // Manual white balance - try to get color temperature
         if (attrs['ColorTemperature'] != null) {
-          whiteBalance = int.tryParse(attrs['ColorTemperature']!) ?? 1;
+          whiteBalance = int.tryParse(attrs['ColorTemperature']!);
+        } else {
+          whiteBalance = 1; // Manual but no specific temp
         }
+      }
+      // For auto WB (0), we leave whiteBalance as null
+    }
+    // Some devices store ColorTemperature directly regardless of WB mode
+    if (whiteBalance == null && attrs['ColorTemperature'] != null) {
+      final temp = int.tryParse(attrs['ColorTemperature']!);
+      if (temp != null && temp > 1000 && temp < 15000) {
+        whiteBalance = temp;
       }
     }
 

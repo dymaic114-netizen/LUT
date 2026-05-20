@@ -296,14 +296,26 @@ class _PreviewParams extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = card.parameters!;
+    final p = card.parameters;
+    final sp = card.styleParams;
+
     final entries = <_KV>[
-      if (p.iso != null) _KV('ISO', '${p.iso}'),
-      if (p.shutterSpeed != null) _KV('快门', p.shutterSpeed!),
-      if (p.aperture != null) _KV('光圈', p.aperture!),
-      if (p.focalLength != null) _KV('焦距', p.focalLength!),
-      if (p.whiteBalance != null) _KV('白平衡', '${p.whiteBalance}K'),
+      if (p?.iso != null) _KV('ISO', '${p!.iso}'),
+      if (p?.shutterSpeed != null) _KV('快门', p!.shutterSpeed!),
+      if (p?.aperture != null) _KV('光圈', p!.aperture!),
+      if (p?.focalLength != null) _KV('焦距', p!.focalLength!),
+      if (p?.whiteBalance != null) _KV('白平衡', '${p!.whiteBalance}K'),
+      if (p?.exposureComp != null) _KV('曝光补偿', p!.exposureComp!),
+      if (p?.focusMode != null) _KV('对焦', p!.focusMode!),
+      if (p?.deviceModel != null) _KV('设备', p!.deviceModel!),
+      if (sp?.tone != null) _KV('色调', '${sp!.tone}'),
+      if (sp?.colorTemp != null) _KV('色温偏移', '${sp!.colorTemp}'),
+      if (sp?.colorTone != null) _KV('色调风格', '${sp!.colorTone}'),
+      if (sp?.vibrance != null) _KV('自然饱和度', '${sp!.vibrance}'),
+      if (sp?.texture != null) _KV('纹理', '${sp!.texture}'),
     ];
+
+    if (entries.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
       spacing: 12,

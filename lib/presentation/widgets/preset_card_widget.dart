@@ -11,11 +11,15 @@ class PresetCardWidget extends StatelessWidget {
     required this.preset,
     this.onTap,
     this.onLongPress,
+    this.isSelected = false,
+    this.selectionMode = false,
   });
 
   final PresetCard preset;
   final ValueChanged<PresetCard>? onTap;
   final ValueChanged<PresetCard>? onLongPress;
+  final bool isSelected;
+  final bool selectionMode;
 
   @override
   Widget build(BuildContext context) {
@@ -24,37 +28,62 @@ class PresetCardWidget extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      elevation: 1,
+      elevation: isSelected ? 0 : 1,
+      shape: isSelected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colorScheme.primary, width: 2),
+            )
+          : null,
       child: InkWell(
         onTap: onTap != null ? () => onTap!(preset) : null,
         onLongPress: onLongPress != null ? () => onLongPress!(preset) : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            Flexible(
-              child: _buildThumbnail(colorScheme),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      preset.name,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: _buildThumbnail(colorScheme),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          preset.name,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      _TypeTag(type: preset.type),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  _TypeTag(type: preset.type),
-                ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  child: _CoreParamsText(params: preset.parameters),
+                ),
+              ],
+            ),
+            if (selectionMode)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: isSelected
+                      ? Icon(Icons.check_circle,
+                          color: colorScheme.primary, size: 24)
+                      : Icon(Icons.radio_button_unchecked,
+                          color: colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.5),
+                          size: 24),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: _CoreParamsText(params: preset.parameters),
-            ),
           ],
         ),
       ),

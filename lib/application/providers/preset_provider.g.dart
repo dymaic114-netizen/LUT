@@ -186,6 +186,22 @@ class _PresetDetailProviderElement
   String get uuid => (origin as PresetDetailProvider).uuid;
 }
 
+String _$presetBatchDeleteHash() => r'af2bf9c8b9bc6fd6b8165c3f747748808428fc8d';
+
+/// See also [PresetBatchDelete].
+@ProviderFor(PresetBatchDelete)
+final presetBatchDeleteProvider =
+    AutoDisposeAsyncNotifierProvider<PresetBatchDelete, void>.internal(
+  PresetBatchDelete.new,
+  name: r'presetBatchDeleteProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$presetBatchDeleteHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$PresetBatchDelete = AutoDisposeAsyncNotifier<void>;
 String _$presetTagsHash() => r'0d3c5908fedaedf60af45e3abf5f055858977381';
 
 /// See also [PresetTags].

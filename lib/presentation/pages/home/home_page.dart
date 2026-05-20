@@ -27,6 +27,9 @@ class _HomePageState extends ConsumerState<HomePage>
     _TabConfig(label: 'Style', type: PresetType.style),
   ];
 
+  bool _selectionMode = false;
+  final _selectedUuids = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +48,71 @@ class _HomePageState extends ConsumerState<HomePage>
     if (_tabController.indexIsChanging) return;
     final type = _tabs[_tabController.index].type;
     ref.read(presetFilterProvider.notifier).setTypeFilter(type);
+  }
+
+  void _enterSelection(PresetCard card) {
+    setState(() {
+      _selectionMode = true;
+      _selectedUuids.add(card.uuid);
+    });
+  }
+
+  void _toggleSelection(PresetCard card) {
+    setState(() {
+      if (_selectedUuids.contains(card.uuid)) {
+        _selectedUuids.remove(card.uuid);
+        if (_selectedUuids.isEmpty) _selectionMode = false;
+      } else {
+        _selectedUuids.add(card.uuid);
+      }
+    });
+  }
+
+  void _exitSelection() {
+    setState(() {
+      _selectionMode = false;
+      _selectedUuids.clear();
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    final count = _selectedUuids.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除预设'),
+        content: Text('确定删除选中的 $count 个预设？此操作不可撤销。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await ref
+        .read(presetBatchDeleteProvider.notifier)
+        .deleteAll(_selectedUuids.toList());
+
+    _exitSelection();
+  }
+
+  void _selectAll(List<PresetCard> presets) {
+    setState(() {
+      for (final p in presets) {
+        _selectedUuids.add(p.uuid);
+      }
+    });
   }
 
   Future<void> _navigateToXiaomiImport(BuildContext context) async {
@@ -109,144 +177,209 @@ class _HomePageState extends ConsumerState<HomePage>
     final presetListAsync = ref.watch(presetListProvider);
     final tagsAsync = ref.watch(presetTagsProvider);
     final filter = ref.watch(presetFilterProvider);
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('摄影参数搬运工'),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              switch (value) {
-                case 'import':
-                  _navigateToXiaomiImport(context);
-                case 'export_light':
-                  ref.read(backupExportProvider.notifier).exportLightweight();
-                case 'export_full':
-                  ref.read(backupExportProvider.notifier).exportFull();
-                case 'import_backup':
-                  ref.read(backupImportProvider.notifier).importBackup();
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'import',
-                child: Row(
-                  children: [
-                    Icon(Icons.folder_zip_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('小米预设导入'),
-                  ],
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'export_light',
-                child: Row(
-                  children: [
-                    Icon(Icons.data_object_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('导出备份 (JSON)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'export_full',
-                child: Row(
-                  children: [
-                    Icon(Icons.archive_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('导出完整备份 (ZIP)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'import_backup',
-                child: Row(
-                  children: [
-                    Icon(Icons.file_upload_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('导入备份'),
-                  ],
-                ),
-              ),
-            ],
+    return PopScope(
+      canPop: !_selectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectionMode) _exitSelection();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: _selectionMode
+              ? Text('已选择 ${_selectedUuids.length} 项')
+              : const Text('摄影参数搬运工'),
+          actions: _selectionMode
+              ? [
+                  TextButton(
+                    onPressed: () {
+                      presetListAsync.whenData(
+                          (p) => _selectAll(p));
+                    },
+                    child: const Text('全选'),
+                  ),
+                  IconButton(
+                    onPressed: _selectedUuids.isNotEmpty
+                        ? _deleteSelected
+                        : null,
+                    icon: Icon(Icons.delete_outline,
+                        color: _selectedUuids.isNotEmpty
+                            ? colorScheme.error
+                            : null),
+                    tooltip: '删除',
+                  ),
+                  IconButton(
+                    onPressed: _exitSelection,
+                    icon: const Icon(Icons.close),
+                    tooltip: '取消',
+                  ),
+                ]
+              : [
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'import':
+                          _navigateToXiaomiImport(context);
+                        case 'export_light':
+                          ref
+                              .read(backupExportProvider.notifier)
+                              .exportLightweight();
+                        case 'export_full':
+                          ref
+                              .read(backupExportProvider.notifier)
+                              .exportFull();
+                        case 'import_backup':
+                          ref
+                              .read(backupImportProvider.notifier)
+                              .importBackup();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'import',
+                        child: Row(
+                          children: [
+                            Icon(Icons.folder_zip_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('小米预设导入'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuDivider(),
+                      const PopupMenuItem(
+                        value: 'export_light',
+                        child: Row(
+                          children: [
+                            Icon(Icons.data_object_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('导出备份 (JSON)'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'export_full',
+                        child: Row(
+                          children: [
+                            Icon(Icons.archive_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('导出完整备份 (ZIP)'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'import_backup',
+                        child: Row(
+                          children: [
+                            Icon(Icons.file_upload_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('导入备份'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+          bottom: TabBar(
+            controller: _tabController,
+            tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
           ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: _tabs.map((t) => Tab(text: t.label)).toList(),
         ),
-      ),
-      body: Column(
-        children: [
-          const SizedBox(height: 8),
-          tagsAsync.when(
-            data: (tags) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TagChipBar(
-                availableTags: tags,
-                selectedTags: filter.tagFilters,
-                onChanged: (selected) {
-                  ref
-                      .read(presetFilterProvider.notifier)
-                      .setTagFilters(selected);
-                },
-              ),
-            ),
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: presetListAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '加载失败',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      error.toString(),
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.tonal(
-                      onPressed: () => ref.invalidate(presetListProvider),
-                      child: const Text('重试'),
-                    ),
-                  ],
+        body: Column(
+          children: [
+            const SizedBox(height: 8),
+            tagsAsync.when(
+              data: (tags) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TagChipBar(
+                  availableTags: tags,
+                  selectedTags: filter.tagFilters,
+                  onChanged: (selected) {
+                    ref
+                        .read(presetFilterProvider.notifier)
+                        .setTagFilters(selected);
+                  },
                 ),
               ),
-              data: (presets) => presets.isEmpty
-                  ? _EmptyState(onExtract: () => context.push('/extract'))
-                  : _PresetGrid(presets: presets),
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/extract'),
-        child: const Icon(Icons.add),
+            const SizedBox(height: 4),
+            Expanded(
+              child: presetListAsync.when(
+                loading: () =>
+                    const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '加载失败',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        error.toString(),
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.tonal(
+                        onPressed: () =>
+                            ref.invalidate(presetListProvider),
+                        child: const Text('重试'),
+                      ),
+                    ],
+                  ),
+                ),
+                data: (presets) => presets.isEmpty
+                    ? _EmptyState(onExtract: () => context.push('/extract'))
+                    : _PresetGrid(
+                        presets: presets,
+                        selectionMode: _selectionMode,
+                        selectedUuids: _selectedUuids,
+                        onTap: _selectionMode
+                            ? _toggleSelection
+                            : (p) =>
+                                context.push('/preset/${p.uuid}'),
+                        onLongPress: _selectionMode
+                            ? _toggleSelection
+                            : _enterSelection,
+                      ),
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: _selectionMode
+            ? null
+            : FloatingActionButton(
+                onPressed: () => context.push('/extract'),
+                child: const Icon(Icons.add),
+              ),
       ),
     );
   }
 }
 
 class _PresetGrid extends StatelessWidget {
-  const _PresetGrid({required this.presets});
+  const _PresetGrid({
+    required this.presets,
+    required this.selectionMode,
+    required this.selectedUuids,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   final List<PresetCard> presets;
+  final bool selectionMode;
+  final Set<String> selectedUuids;
+  final ValueChanged<PresetCard> onTap;
+  final ValueChanged<PresetCard> onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -261,10 +394,14 @@ class _PresetGrid extends StatelessWidget {
       itemCount: presets.length,
       itemBuilder: (context, index) {
         final preset = presets[index];
+        final selected = selectedUuids.contains(preset.uuid);
         return PresetCardWidget(
           key: ValueKey(preset.uuid),
           preset: preset,
-          onTap: (_) => context.push('/preset/${preset.uuid}'),
+          isSelected: selected,
+          selectionMode: selectionMode,
+          onTap: onTap,
+          onLongPress: onLongPress,
         );
       },
     );

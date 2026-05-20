@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:camera_param_carrier/data/services/param_text_parser.dart';
+import 'package:camera_param_carrier/presentation/widgets/param_import_sheet.dart';
+
 import 'package:camera_param_carrier/application/providers/database_provider.dart';
 import 'package:camera_param_carrier/application/providers/exif_provider.dart';
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
@@ -155,7 +158,7 @@ class _PresetFormState extends ConsumerState<PresetForm> {
       _isParsingExif = true;
     });
 
-    await ref.read(exifParseProvider.notifier).parseExif(xFile.path);
+    await ref.read(exifParseProvider.notifier).parseExif(destPath);
 
     if (!mounted) return;
     final exifState = ref.read(exifParseProvider);
@@ -314,12 +317,14 @@ class _PresetFormState extends ConsumerState<PresetForm> {
           _buildTypeSelector(),
           const SizedBox(height: 16),
           _buildSceneTemplates(),
+          const SizedBox(height: 12),
+          _buildSmartImportButton(),
           const SizedBox(height: 16),
           _buildParamsSection(),
           const SizedBox(height: 16),
+          _buildStyleParamsSection(),
+          const SizedBox(height: 16),
           if (_type == PresetType.style) ...[
-            _buildStyleParamsSection(),
-            const SizedBox(height: 16),
             _buildLutFilePicker(),
             const SizedBox(height: 16),
           ],
@@ -436,6 +441,80 @@ class _PresetFormState extends ConsumerState<PresetForm> {
         );
       }).toList(),
     );
+  }
+
+  Widget _buildSmartImportButton() {
+    return OutlinedButton.icon(
+      onPressed: () => ParamImportSheet.show(context, _applyParsedParams),
+      icon: const Icon(Icons.auto_awesome),
+      label: const Text('智能识别'),
+    );
+  }
+
+  void _applyParsedParams(ParsedParams params) {
+    setState(() {
+      // Preset name
+      if (params.presetName != null && _nameController.text.isEmpty) {
+        _nameController.text = params.presetName!;
+      }
+      // Camera params
+      if (params.iso != null) {
+        _isoController.text = params.iso.toString();
+        _exifFilledFields.add('iso');
+      }
+      if (params.shutterSpeed != null) {
+        _shutterController.text = params.shutterSpeed!;
+        _exifFilledFields.add('shutterSpeed');
+      }
+      if (params.aperture != null) {
+        _apertureController.text = params.aperture!;
+        _exifFilledFields.add('aperture');
+      }
+      if (params.focalLength != null) {
+        _focalLengthController.text = params.focalLength!;
+        _exifFilledFields.add('focalLength');
+      }
+      if (params.whiteBalance != null) {
+        _whiteBalanceController.text = params.whiteBalance.toString();
+        _exifFilledFields.add('whiteBalance');
+      }
+      if (params.exposureComp != null) {
+        _exposureCompController.text = params.exposureComp!;
+        _exifFilledFields.add('exposureComp');
+      }
+      // Style params
+      if (params.tone != null) {
+        _toneController.text = params.tone.toString();
+      }
+      if (params.colorTemp != null) {
+        _colorTempController.text = params.colorTemp.toString();
+      }
+      if (params.colorTone != null) {
+        _colorToneController.text = params.colorTone.toString();
+      }
+      if (params.vibrance != null) {
+        _vibranceController.text = params.vibrance.toString();
+      }
+      if (params.texture != null) {
+        _textureController.text = params.texture.toString();
+      }
+      // Notes
+      if (params.location != null) {
+        _locationController.text = params.location!;
+      }
+      if (params.weather != null) {
+        _weatherController.text = params.weather!;
+      }
+      if (params.lighting != null) {
+        _lightingController.text = params.lighting!;
+      }
+      if (params.accessories != null) {
+        _accessoriesController.text = params.accessories!;
+      }
+      if (params.userNotes != null) {
+        _userNotesController.text = params.userNotes!;
+      }
+    });
   }
 
   Widget _buildParamsSection() {
@@ -772,16 +851,33 @@ class _PresetFormState extends ConsumerState<PresetForm> {
   }
 
   Future<void> _pickLutFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['cube'],
-      allowMultiple: false,
-    );
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['cube', 'CUBE'],
+        allowMultiple: false,
+      );
+    } catch (_) {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        allowMultiple: false,
+      );
+    }
 
     if (result == null || result.files.isEmpty) return;
 
     final filePath = result.files.first.path;
     if (filePath == null) return;
+
+    final ext = filePath.split('.').last.toLowerCase();
+    if (ext != 'cube') {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请选择 .cube 格式的 LUT 文件')),
+      );
+      return;
+    }
 
     // Copy to app private directory for persistent access
     final file = File(filePath);

@@ -360,6 +360,13 @@ class _PresetItem extends StatelessWidget {
       if (params.iso != null) paramParts.add('ISO ${params.iso}');
       if (params.shutterSpeed != null) paramParts.add(params.shutterSpeed!);
       if (params.aperture != null) paramParts.add(params.aperture!);
+      if (params.focalLength != null) paramParts.add(params.focalLength!);
+      if (params.whiteBalance != null) paramParts.add('${params.whiteBalance}K');
+    }
+    if (card.styleParams != null) {
+      final sp = card.styleParams!;
+      if (sp.tone != null) paramParts.add('色调${sp.tone}');
+      if (sp.colorTemp != null) paramParts.add('色温${sp.colorTemp}');
     }
 
     return Card(

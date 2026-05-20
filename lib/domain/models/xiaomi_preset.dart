@@ -52,6 +52,12 @@ enum XiaomiPrefKey {
   static XiaomiPrefKey? fromFileName(String fileName) {
     if (!fileName.startsWith(_prefix)) return null;
     final stripped = fileName.substring(_prefix.length);
+
+    // lensType suffix has trailing underscore, value may contain underscores
+    if (stripped.startsWith('${XiaomiPrefKey.lensType.suffix}_')) {
+      return XiaomiPrefKey.lensType;
+    }
+
     final lastUnderscore = stripped.lastIndexOf('_');
     if (lastUnderscore == -1) return null;
     final keySuffix = stripped.substring(0, lastUnderscore);
@@ -64,6 +70,11 @@ enum XiaomiPrefKey {
   static String? extractValue(String fileName) {
     if (!fileName.startsWith(_prefix)) return null;
     final stripped = fileName.substring(_prefix.length);
+
+    if (stripped.startsWith('${XiaomiPrefKey.lensType.suffix}_')) {
+      return stripped.substring(XiaomiPrefKey.lensType.suffix.length + 1);
+    }
+
     final lastUnderscore = stripped.lastIndexOf('_');
     if (lastUnderscore == -1) return null;
     return stripped.substring(lastUnderscore + 1);

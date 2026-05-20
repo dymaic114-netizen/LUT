@@ -43,6 +43,19 @@ class PresetDetail extends _$PresetDetail {
 }
 
 @riverpod
+class PresetBatchDelete extends _$PresetBatchDelete {
+  @override
+  Future<void> build() async {}
+
+  Future<void> deleteAll(List<String> uuids) async {
+    final repository = ref.read(presetRepositoryProvider);
+    await repository.deleteAll(uuids);
+    ref.invalidate(presetListProvider);
+    ref.invalidate(presetTagsProvider);
+  }
+}
+
+@riverpod
 class PresetTags extends _$PresetTags {
   @override
   Future<List<String>> build() async {
