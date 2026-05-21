@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:camera_param_carrier/application/providers/preset_provider.dart';
 import 'package:camera_param_carrier/application/providers/xiaomi_provider.dart';
 import 'package:camera_param_carrier/data/services/lut_parser.dart';
+import 'package:camera_param_carrier/data/services/parameter_card_service.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_notes.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 class PresetDetailPage extends ConsumerWidget {
   const PresetDetailPage({super.key, required this.uuid});
@@ -89,16 +91,16 @@ class PresetDetailPage extends ConsumerWidget {
   }
 }
 
-class _DetailContent extends StatefulWidget {
+class _DetailContent extends ConsumerStatefulWidget {
   const _DetailContent({required this.card});
 
   final PresetCard card;
 
   @override
-  State<_DetailContent> createState() => _DetailContentState();
+  ConsumerState<_DetailContent> createState() => _DetailContentState();
 }
 
-class _DetailContentState extends State<_DetailContent> {
+class _DetailContentState extends ConsumerState<_DetailContent> {
   ui.Image? _sourceImage;
   ui.Image? _lutTexture;
   int? _lutSize;
@@ -217,7 +219,15 @@ class _DetailContentState extends State<_DetailContent> {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                // Star rating
+                const SizedBox(height: 8),
+                _StarRatingRow(
+                  rating: card.userRating,
+                  onRatingChanged: (rating) {
+                    ref.read(presetDetailProvider(card.uuid).notifier)
+                        .updateCard(card.copyWith(userRating: rating));
+                  },
+                ),
 
                 // Collapsible camera params
                 if (paramCount > 0)
@@ -575,6 +585,11 @@ class _BottomBar extends ConsumerWidget {
             onPressed: () => context.push('/export/${card.uuid}'),
           ),
           IconButton(
+            icon: const Icon(Icons.photo_library_outlined),
+            tooltip: '参数卡片',
+            onPressed: () => _shareParameterCard(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: '编辑',
             onPressed: () => context.push('/preset/${card.uuid}/edit'),
@@ -685,6 +700,22 @@ class _BottomBar extends ConsumerWidget {
     );
   }
 
+  void _shareParameterCard(BuildContext context) async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('正在生成参数卡片...'), duration: Duration(seconds: 1)),
+      );
+      final path = await ParameterCardService.renderCard(card, showWatermark: true);
+      await Share.shareXFiles([XFile(path)], text: card.name);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('导出失败: $e')),
+        );
+      }
+    }
+  }
+
   void _confirmDelete(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
@@ -708,6 +739,48 @@ class _BottomBar extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StarRatingRow extends StatelessWidget {
+  const _StarRatingRow({
+    required this.rating,
+    required this.onRatingChanged,
+  });
+
+  final int? rating;
+  final ValueChanged<int?> onRatingChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        for (int i = 1; i <= 5; i++)
+          GestureDetector(
+            onTap: () => onRatingChanged(rating == i ? null : i),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Icon(
+                rating != null && i <= rating!
+                    ? Icons.star
+                    : Icons.star_border,
+                size: 22,
+                color: rating != null && i <= rating!
+                    ? Colors.amber
+                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+              ),
+            ),
+          ),
+        const SizedBox(width: 8),
+        Text(
+          rating != null ? '$rating 星' : '点击评分',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ],
     );
   }
 }

@@ -75,8 +75,13 @@ const PresetCardIsarSchema = CollectionSchema(
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
-    r'uuid': PropertySchema(
+    r'userRating': PropertySchema(
       id: 11,
+      name: r'userRating',
+      type: IsarType.long,
+    ),
+    r'uuid': PropertySchema(
+      id: 12,
       name: r'uuid',
       type: IsarType.string,
     )
@@ -205,7 +210,8 @@ void _presetCardIsarSerialize(
   writer.writeString(offsets[8], object.thumbnailPath);
   writer.writeLong(offsets[9], object.typeIndex);
   writer.writeDateTime(offsets[10], object.updatedAt);
-  writer.writeString(offsets[11], object.uuid);
+  writer.writeLong(offsets[11], object.userRating);
+  writer.writeString(offsets[12], object.uuid);
 }
 
 PresetCardIsar _presetCardIsarDeserialize(
@@ -239,7 +245,8 @@ PresetCardIsar _presetCardIsarDeserialize(
   object.thumbnailPath = reader.readStringOrNull(offsets[8]);
   object.typeIndex = reader.readLong(offsets[9]);
   object.updatedAt = reader.readDateTime(offsets[10]);
-  object.uuid = reader.readString(offsets[11]);
+  object.userRating = reader.readLongOrNull(offsets[11]);
+  object.uuid = reader.readString(offsets[12]);
   return object;
 }
 
@@ -285,6 +292,8 @@ P _presetCardIsarDeserializeProp<P>(
     case 10:
       return (reader.readDateTime(offset)) as P;
     case 11:
+      return (reader.readLongOrNull(offset)) as P;
+    case 12:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1588,6 +1597,80 @@ extension PresetCardIsarQueryFilter
   }
 
   QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'userRating',
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'userRating',
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'userRating',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'userRating',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'userRating',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
+      userRatingBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'userRating',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterFilterCondition>
       uuidEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -1846,6 +1929,20 @@ extension PresetCardIsarQuerySortBy
     });
   }
 
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy>
+      sortByUserRating() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'userRating', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy>
+      sortByUserRatingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'userRating', Sort.desc);
+    });
+  }
+
   QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy> sortByUuid() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'uuid', Sort.asc);
@@ -1966,6 +2063,20 @@ extension PresetCardIsarQuerySortThenBy
     });
   }
 
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy>
+      thenByUserRating() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'userRating', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy>
+      thenByUserRatingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'userRating', Sort.desc);
+    });
+  }
+
   QueryBuilder<PresetCardIsar, PresetCardIsar, QAfterSortBy> thenByUuid() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'uuid', Sort.asc);
@@ -2035,6 +2146,13 @@ extension PresetCardIsarQueryWhereDistinct
       distinctByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'updatedAt');
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, PresetCardIsar, QDistinct>
+      distinctByUserRating() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'userRating');
     });
   }
 
@@ -2123,6 +2241,12 @@ extension PresetCardIsarQueryProperty
   QueryBuilder<PresetCardIsar, DateTime, QQueryOperations> updatedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'updatedAt');
+    });
+  }
+
+  QueryBuilder<PresetCardIsar, int?, QQueryOperations> userRatingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'userRating');
     });
   }
 

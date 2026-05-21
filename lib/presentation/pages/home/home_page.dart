@@ -118,6 +118,12 @@ class _HomePageState extends ConsumerState<HomePage>
     });
   }
 
+  void _compareSelected() {
+    final query = _selectedUuids.map((u) => 'uuid=$u').join('&');
+    context.push('/param-compare?$query');
+    _exitSelection();
+  }
+
   Future<void> _navigateToXiaomiImport(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     final guided = prefs.getBool('xiaomi_import_guided') ?? false;
@@ -211,6 +217,12 @@ class _HomePageState extends ConsumerState<HomePage>
                             : null),
                     tooltip: '删除',
                   ),
+                  if (_selectedUuids.length >= 2)
+                    IconButton(
+                      onPressed: _compareSelected,
+                      icon: const Icon(Icons.compare_outlined),
+                      tooltip: '对比',
+                    ),
                   IconButton(
                     onPressed: _exitSelection,
                     icon: const Icon(Icons.close),
@@ -221,6 +233,10 @@ class _HomePageState extends ConsumerState<HomePage>
                   PopupMenuButton<String>(
                     onSelected: (value) {
                       switch (value) {
+                        case 'param_search':
+                          context.push('/param-search');
+                        case 'param_stats':
+                          context.push('/param-stats');
                         case 'lut_library':
                           context.push('/lut-library');
                         case 'import':
@@ -240,6 +256,26 @@ class _HomePageState extends ConsumerState<HomePage>
                       }
                     },
                     itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'param_search',
+                        child: Row(
+                          children: [
+                            Icon(Icons.search_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('参数搜索'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'param_stats',
+                        child: Row(
+                          children: [
+                            Icon(Icons.bar_chart_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text('拍摄统计'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'lut_library',
                         child: Row(

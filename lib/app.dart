@@ -4,6 +4,9 @@ import 'package:camera_param_carrier/presentation/pages/home/home_page.dart';
 import 'package:camera_param_carrier/presentation/pages/lut/lut_library_page.dart';
 import 'package:camera_param_carrier/presentation/pages/lut/lut_preview_page.dart';
 import 'package:camera_param_carrier/presentation/pages/onboarding/onboarding_page.dart';
+import 'package:camera_param_carrier/presentation/pages/param_compare/param_compare_placeholder.dart';
+import 'package:camera_param_carrier/presentation/pages/param_search/param_search_page.dart';
+import 'package:camera_param_carrier/presentation/pages/param_stats/param_stats_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_detail/preset_detail_page.dart';
 import 'package:camera_param_carrier/presentation/pages/preset_edit/preset_edit_page.dart';
 import 'package:camera_param_carrier/presentation/pages/xiaomi_import/xiaomi_import_page.dart';
@@ -59,6 +62,21 @@ final _router = GoRouter(
     GoRoute(
       path: '/onboarding',
       builder: (context, state) => const OnboardingPage(),
+    ),
+    GoRoute(
+      path: '/param-search',
+      builder: (context, state) => const ParamSearchPage(),
+    ),
+    GoRoute(
+      path: '/param-stats',
+      builder: (context, state) => const ParamStatsPage(),
+    ),
+    GoRoute(
+      path: '/param-compare',
+      builder: (context, state) {
+        final uuids = state.uri.queryParametersAll['uuid'] ?? [];
+        return ParamComparePlaceholder(uuids: uuids);
+      },
     ),
   ],
 );

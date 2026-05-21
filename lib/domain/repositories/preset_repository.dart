@@ -1,3 +1,4 @@
+import 'package:camera_param_carrier/domain/models/param_search_query.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
 
@@ -20,4 +21,6 @@ abstract class PresetRepository {
   Future<void> deleteAll(List<String> uuids);
 
   Future<List<String>> getAllTags();
+
+  Future<List<PresetCard>> searchByParams(ParamSearchQuery query);
 }

@@ -205,6 +205,8 @@ class PresetCardIsar {
   PresetNotesIsar? notes;
 
   String? lutFilePath;
+
+  int? userRating;
 }
 
 extension PresetCardIsarX on PresetCardIsar {
@@ -222,6 +224,7 @@ extension PresetCardIsarX on PresetCardIsar {
         styleParams: styleParams?.toDomain(),
         notes: notes?.toDomain(),
         lutFilePath: lutFilePath,
+        userRating: userRating,
       );
 
   Map<String, dynamic> toMap() => {
@@ -237,6 +240,7 @@ extension PresetCardIsarX on PresetCardIsar {
         'styleParams': styleParams?.toMap(),
         'notes': notes?.toMap(),
         'lutFilePath': lutFilePath,
+        'userRating': userRating,
       };
 
   static PresetCardIsar fromMap(Map<String, dynamic> map) {
@@ -249,7 +253,8 @@ extension PresetCardIsarX on PresetCardIsar {
       ..updatedAt = DateTime.parse(map['updatedAt'] as String)
       ..sampleImagePath = map['sampleImagePath'] as String?
       ..thumbnailPath = map['thumbnailPath'] as String?
-      ..lutFilePath = map['lutFilePath'] as String?;
+      ..lutFilePath = map['lutFilePath'] as String?
+      ..userRating = map['userRating'] as int?;
     if (map['parameters'] != null) {
       isar.parameters =
           CameraParamsIsar.fromMap(map['parameters'] as Map<String, dynamic>);

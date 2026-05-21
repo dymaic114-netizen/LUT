@@ -1,6 +1,7 @@
 import 'package:camera_param_carrier/data/datasources/file_datasource.dart';
 import 'package:camera_param_carrier/data/datasources/isar_datasource.dart';
 import 'package:camera_param_carrier/data/models/preset_card_isar.dart';
+import 'package:camera_param_carrier/domain/models/param_search_query.dart';
 import 'package:camera_param_carrier/domain/models/preset_card.dart';
 import 'package:camera_param_carrier/domain/models/preset_type.dart';
 import 'package:camera_param_carrier/domain/repositories/preset_repository.dart';
@@ -25,7 +26,8 @@ PresetCardIsar _toIsar(PresetCard card, {bool isNew = false}) {
     ..updatedAt = card.updatedAt
     ..sampleImagePath = card.sampleImagePath
     ..thumbnailPath = card.thumbnailPath
-    ..lutFilePath = card.lutFilePath;
+    ..lutFilePath = card.lutFilePath
+    ..userRating = card.userRating;
   if (card.parameters != null) {
     isar.parameters = CameraParamsIsar.fromDomain(card.parameters!);
   }
@@ -150,5 +152,56 @@ class PresetRepositoryImpl implements PresetRepository {
         oldCard.thumbnailPath != newCard.thumbnailPath) {
       await _fileDs.deleteFile(oldCard.thumbnailPath);
     }
+  }
+
+  @override
+  Future<List<PresetCard>> searchByParams(ParamSearchQuery query) async {
+    final all = await _isarDs.getAll();
+    return all.where((isar) {
+      final p = isar.parameters;
+      if (p == null) return false;
+
+      if (query.isoMin != null || query.isoMax != null) {
+        if (p.iso == null) return false;
+        if (query.isoMin != null && p.iso! < query.isoMin!) return false;
+        if (query.isoMax != null && p.iso! > query.isoMax!) return false;
+      }
+
+      if (query.apertureMin != null || query.apertureMax != null) {
+        if (p.aperture == null) return false;
+        final fNum = _parseAperture(p.aperture!);
+        if (fNum == null) return false;
+        if (query.apertureMin != null && fNum < query.apertureMin!) return false;
+        if (query.apertureMax != null && fNum > query.apertureMax!) return false;
+      }
+
+      if (query.focalMin != null || query.focalMax != null) {
+        if (p.focalLength == null) return false;
+        final focal = _parseFocalLength(p.focalLength!);
+        if (focal == null) return false;
+        if (query.focalMin != null && focal < query.focalMin!) return false;
+        if (query.focalMax != null && focal > query.focalMax!) return false;
+      }
+
+      if (query.minRating != null) {
+        if (isar.userRating == null || isar.userRating! < query.minRating!) {
+          return false;
+        }
+      }
+
+      return true;
+    }).map((e) => e.toDomain()).toList();
+  }
+
+  double? _parseAperture(String aperture) {
+    final match = RegExp(r'f/([\d.]+)').firstMatch(aperture);
+    if (match != null) return double.tryParse(match.group(1)!);
+    return double.tryParse(aperture);
+  }
+
+  double? _parseFocalLength(String focal) {
+    final match = RegExp(r'([\d.]+)').firstMatch(focal);
+    if (match != null) return double.tryParse(match.group(1)!);
+    return null;
   }
 }

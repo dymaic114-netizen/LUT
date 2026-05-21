@@ -18,6 +18,7 @@ class PresetCard {
     this.styleParams,
     this.notes,
     this.lutFilePath,
+    this.userRating,
   });
 
   static const _unset = Object();
@@ -35,6 +36,7 @@ class PresetCard {
   final StyleParams? styleParams;
   final PresetNotes? notes;
   final String? lutFilePath;
+  final int? userRating; // 1-5 stars, null = unrated
 
   PresetCard copyWith({
     int? id,
@@ -50,6 +52,7 @@ class PresetCard {
     Object? styleParams = _unset,
     Object? notes = _unset,
     Object? lutFilePath = _unset,
+    Object? userRating = _unset,
   }) =>
       PresetCard(
         id: id ?? this.id,
@@ -73,5 +76,7 @@ class PresetCard {
         notes: notes == _unset ? this.notes : notes as PresetNotes?,
         lutFilePath:
             lutFilePath == _unset ? this.lutFilePath : lutFilePath as String?,
+        userRating:
+            userRating == _unset ? this.userRating : userRating as int?,
       );
 }
