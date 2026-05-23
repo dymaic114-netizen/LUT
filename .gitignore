@@ -43,3 +43,18 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Agent skill files
+.agents/
+.claude/skills/
+.trae/skills/
+skills-lock.json
+
+# Debug APK
+*.apk
+
+# Local docs & screenshots
+pg/
+*PRD*.md
+*迭代*.md
+*技术实现*.md
