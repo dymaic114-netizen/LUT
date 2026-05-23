@@ -4,7 +4,6 @@ import 'package:camera_param_carrier/application/providers/lut_provider.dart';
 import 'package:camera_param_carrier/domain/models/lut_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 
 class LutLibraryPage extends ConsumerStatefulWidget {
@@ -14,38 +13,15 @@ class LutLibraryPage extends ConsumerStatefulWidget {
   ConsumerState<LutLibraryPage> createState() => _LutLibraryPageState();
 }
 
-class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _LutLibraryPageState extends ConsumerState<LutLibraryPage> {
   String _searchQuery = '';
+  String? _selectedCategory;
   bool _selectionMode = false;
   final _selectedUuids = <String>{};
-  String? _selectedCategory;
+  bool _isGridView = true;
+  final _expandedCategories = <String>{};
 
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(_onTabChanged);
-  }
-
-  @override
-  void dispose() {
-    _tabController.removeListener(_onTabChanged);
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  void _onTabChanged() {
-    if (_tabController.indexIsChanging) return;
-    setState(() {
-      if (_tabController.index == 0) {
-        _selectedCategory = null;
-      } else if (_tabController.index == 1) {
-        _selectedCategory = '__favorite__';
-      }
-    });
-  }
+  // ── Selection
 
   void _enterSelection(LutItem item) {
     setState(() {
@@ -71,6 +47,23 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
       _selectedUuids.clear();
     });
   }
+
+  void _toggleSelectAll(List<LutItem> allItems) {
+    final allSelected = _selectedUuids.length == allItems.length &&
+        allItems.every((i) => _selectedUuids.contains(i.uuid));
+    setState(() {
+      if (allSelected) {
+        _selectedUuids.clear();
+        _selectionMode = false;
+      } else {
+        _selectedUuids
+          ..clear()
+          ..addAll(allItems.map((i) => i.uuid));
+      }
+    });
+  }
+
+  // ── Batch actions
 
   Future<void> _deleteSelected() async {
     final count = _selectedUuids.length;
@@ -104,6 +97,52 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
     _exitSelection();
   }
 
+  Future<void> _batchChangeCategory() async {
+    final categories = ref.read(lutCategoriesProvider).valueOrNull ?? [];
+    final allCategories = {
+      ...categories,
+      '电影',
+      '胶片',
+      '日系',
+      '黑白',
+      '复古',
+      '未分类',
+    }.toList()
+      ..sort();
+
+    final newCategory = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('选择分类'),
+        children: allCategories
+            .map((cat) => SimpleDialogOption(
+                  onPressed: () => Navigator.of(ctx).pop(cat),
+                  child: Text(cat),
+                ))
+            .toList(),
+      ),
+    );
+
+    if (newCategory == null || !mounted) return;
+
+    final repository = ref.read(lutRepositoryProvider);
+    final allItems = ref.read(lutListProvider).valueOrNull ?? [];
+    for (final item in allItems) {
+      if (_selectedUuids.contains(item.uuid)) {
+        await repository.update(item.copyWith(category: newCategory));
+      }
+    }
+    ref.invalidate(lutListProvider);
+    ref.invalidate(lutCategoriesProvider);
+    _exitSelection();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('分类已更新')),
+      );
+    }
+  }
+
   Future<void> _importLut() async {
     await ref.read(lutImportProvider.notifier).importFromFiles();
     if (mounted) {
@@ -122,6 +161,105 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
     await ref.read(lutExportProvider.notifier).exportAsZip(selected);
     _exitSelection();
   }
+
+  // ── Filter & sort
+
+  List<LutItem> _filteredItems(List<LutItem> items) {
+    var filtered = items;
+
+    // Tab/category filter
+    if (_selectedCategory == '__favorite__') {
+      filtered = filtered.where((i) => i.isFavorite).toList();
+    } else if (_selectedCategory != null) {
+      filtered = filtered.where((i) => i.category == _selectedCategory).toList();
+    }
+
+    // Search
+    if (_searchQuery.isNotEmpty) {
+      filtered = filtered
+          .where((i) =>
+              i.name.toLowerCase().contains(_searchQuery) ||
+              (i.author?.toLowerCase().contains(_searchQuery) ?? false))
+          .toList();
+    }
+
+    // Favorites pinned to top, rest by createdAt desc
+    filtered.sort((a, b) {
+      if (a.isFavorite != b.isFavorite) return a.isFavorite ? -1 : 1;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+
+    return filtered;
+  }
+
+  // ── List view
+
+  Widget _buildListView(List<LutItem> items) {
+    if (_selectedCategory == null) {
+      return _buildGroupedList(items);
+    }
+    return _LutList(
+      items: items,
+      selectionMode: _selectionMode,
+      selectedUuids: _selectedUuids,
+      onTap: _selectionMode ? _toggleSelection : (item) => context.push('/lut/${item.uuid}'),
+      onLongPress: _selectionMode ? _toggleSelection : _enterSelection,
+    );
+  }
+
+  Widget _buildGroupedList(List<LutItem> items) {
+    final grouped = <String, List<LutItem>>{};
+    for (final item in items) {
+      grouped.putIfAbsent(item.category, () => []).add(item);
+    }
+
+    final categories = grouped.keys.toList()..sort();
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 80),
+      itemCount: categories.length,
+      itemBuilder: (context, index) {
+        final category = categories[index];
+        final categoryItems = grouped[category]!;
+        final isExpanded = _expandedCategories.contains(category);
+
+        return Column(
+          children: [
+            ListTile(
+              dense: true,
+              leading: Icon(isExpanded ? Icons.folder_open : Icons.folder),
+              title: Text(category,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              trailing: Text('${categoryItems.length}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      )),
+              onTap: () {
+                setState(() {
+                  if (isExpanded) {
+                    _expandedCategories.remove(category);
+                  } else {
+                    _expandedCategories.add(category);
+                  }
+                });
+              },
+            ),
+            if (isExpanded)
+              for (final item in categoryItems)
+                _LutListTile(
+                  item: item,
+                  selected: _selectedUuids.contains(item.uuid),
+                  selectionMode: _selectionMode,
+                  onTap: _selectionMode ? _toggleSelection : (i) => context.push('/lut/${i.uuid}'),
+                  onLongPress: _selectionMode ? _toggleSelection : _enterSelection,
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ── Build
 
   @override
   Widget build(BuildContext context) {
@@ -142,11 +280,23 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
           actions: _selectionMode
               ? [
                   IconButton(
+                    onPressed: () {
+                      final items = lutListAsync.valueOrNull ?? [];
+                      final filtered = _filteredItems(items);
+                      _toggleSelectAll(filtered);
+                    },
+                    icon: const Icon(Icons.select_all),
+                    tooltip: '全选',
+                  ),
+                  IconButton(
+                    onPressed: _batchChangeCategory,
+                    icon: const Icon(Icons.folder_outlined),
+                    tooltip: '批量改分类',
+                  ),
+                  IconButton(
                     onPressed: _selectedUuids.isNotEmpty ? _deleteSelected : null,
                     icon: Icon(Icons.delete_outline,
-                        color: _selectedUuids.isNotEmpty
-                            ? colorScheme.error
-                            : null),
+                        color: _selectedUuids.isNotEmpty ? colorScheme.error : null),
                     tooltip: '删除',
                   ),
                   IconButton(
@@ -162,22 +312,67 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
                 ]
               : [
                   IconButton(
+                    onPressed: () => setState(() => _isGridView = !_isGridView),
+                    icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
+                    tooltip: _isGridView ? '列表视图' : '网格视图',
+                  ),
+                  IconButton(
                     onPressed: _importLut,
                     icon: const Icon(Icons.file_upload_outlined),
                     tooltip: '导入 LUT',
                   ),
                 ],
-          bottom: TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: '全部'),
-              Tab(text: '收藏'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: const Text('全部'),
+                    selected: _selectedCategory == null,
+                    onSelected: (_) => setState(() => _selectedCategory = null),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    label: const Text('收藏'),
+                    selected: _selectedCategory == '__favorite__',
+                    onSelected: (_) => setState(() => _selectedCategory = '__favorite__'),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: categoriesAsync.when(
+                      data: (categories) {
+                        if (categories.isEmpty) return const SizedBox.shrink();
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: categories
+                                .where((c) => c != '未分类')
+                                .map((cat) => Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: FilterChip(
+                                        label: Text(cat),
+                                        selected: _selectedCategory == cat,
+                                        onSelected: (_) =>
+                                            setState(() => _selectedCategory = cat),
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                        );
+                      },
+                      loading: () => const SizedBox.shrink(),
+                      error: (_, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         body: Column(
           children: [
-            // Search bar
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: TextField(
@@ -193,34 +388,7 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
                 onChanged: (v) => setState(() => _searchQuery = v.toLowerCase()),
               ),
             ),
-            // Category chips
-            categoriesAsync.when(
-              data: (categories) {
-                if (categories.isEmpty || categories.length <= 1) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  child: Wrap(
-                    spacing: 6,
-                    children: [
-                      FilterChip(
-                        label: const Text('全部分类'),
-                        selected: _selectedCategory == null,
-                        onSelected: (_) => setState(() => _selectedCategory = null),
-                      ),
-                      ...categories.map((cat) => FilterChip(
-                        label: Text(cat),
-                        selected: _selectedCategory == cat,
-                        onSelected: (_) => setState(() => _selectedCategory = cat),
-                      )),
-                    ],
-                  ),
-                );
-              },
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-            ),
             const SizedBox(height: 4),
-            // LUT grid
             Expanded(
               child: lutListAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -240,29 +408,19 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
                   ),
                 ),
                 data: (items) {
-                  var filtered = items;
-                  if (_selectedCategory == '__favorite__') {
-                    filtered = filtered.where((i) => i.isFavorite).toList();
-                  } else if (_selectedCategory != null) {
-                    filtered = filtered.where((i) => i.category == _selectedCategory).toList();
-                  }
-                  if (_searchQuery.isNotEmpty) {
-                    filtered = filtered.where((i) =>
-                        i.name.toLowerCase().contains(_searchQuery) ||
-                        (i.author?.toLowerCase().contains(_searchQuery) ?? false),
-                    ).toList();
-                  }
-
+                  final filtered = _filteredItems(items);
                   if (filtered.isEmpty) return _EmptyState(onImport: _importLut);
-                  return _LutGrid(
-                    items: filtered,
-                    selectionMode: _selectionMode,
-                    selectedUuids: _selectedUuids,
-                    onTap: _selectionMode
-                        ? _toggleSelection
-                        : (item) => context.push('/lut/${item.uuid}'),
-                    onLongPress: _selectionMode ? _toggleSelection : _enterSelection,
-                  );
+                  return _isGridView
+                      ? _LutGrid(
+                          items: filtered,
+                          selectionMode: _selectionMode,
+                          selectedUuids: _selectedUuids,
+                          onTap: _selectionMode
+                              ? _toggleSelection
+                              : (item) => context.push('/lut/${item.uuid}'),
+                          onLongPress: _selectionMode ? _toggleSelection : _enterSelection,
+                        )
+                      : _buildListView(filtered);
                 },
               ),
             ),
@@ -278,6 +436,8 @@ class _LutLibraryPageState extends ConsumerState<LutLibraryPage>
     );
   }
 }
+
+// ── Grid view
 
 class _LutGrid extends StatelessWidget {
   const _LutGrid({
@@ -296,51 +456,66 @@ class _LutGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MasonryGridView.count(
+    return GridView.builder(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 80),
-      crossAxisCount: 2,
-      mainAxisSpacing: 6,
-      crossAxisSpacing: 6,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 0.82,
+      ),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
         final selected = selectedUuids.contains(item.uuid);
-        final hasPreview = item.previewPath != null && File(item.previewPath!).existsSync();
+        final hasThumb = item.thumbnailPath != null &&
+            File(item.thumbnailPath!).existsSync();
+        final hasPreview = item.previewPath != null &&
+            File(item.previewPath!).existsSync();
 
         return GestureDetector(
           onTap: () => onTap(item),
           onLongPress: () => onLongPress(item),
           child: Container(
-            height: hasPreview ? 220.0 : 140.0,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: selected
-                  ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
+                  ? Border.all(
+                      color: Theme.of(context).colorScheme.primary, width: 2)
                   : null,
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                hasPreview
-                    ? Image.file(
-                        File(item.previewPath!),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _buildPlaceholder(context),
-                      )
-                    : _buildPlaceholder(context),
-                // Bottom overlay
+                if (hasThumb)
+                  Image.file(
+                    File(item.thumbnailPath!),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _buildPlaceholder(context, item),
+                  )
+                else if (hasPreview)
+                  Image.file(
+                    File(item.previewPath!),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _buildPlaceholder(context, item),
+                  )
+                else
+                  _buildPlaceholder(context, item),
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(10, 24, 10, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 28, 10, 8),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black.withValues(alpha: 0.6)],
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.7),
+                        ],
                       ),
                     ),
                     child: Column(
@@ -362,26 +537,24 @@ class _LutGrid extends StatelessWidget {
                               ),
                             ),
                             if (item.isFavorite)
-                              const Icon(Icons.star, size: 14, color: Colors.amber),
+                              const Icon(Icons.star,
+                                  size: 14, color: Colors.amber),
                           ],
                         ),
-                        if (item.author != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            '${item.author} · ${item.lutSize}³',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.75),
-                              fontSize: 10,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.category} · ${item.lutSize}³',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            fontSize: 10,
                           ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),
                 ),
-                // Selection indicator
                 if (selectionMode)
                   Positioned(
                     top: 6,
@@ -390,7 +563,8 @@ class _LutGrid extends StatelessWidget {
                       duration: const Duration(milliseconds: 200),
                       child: selected
                           ? Icon(Icons.check_circle,
-                              color: Theme.of(context).colorScheme.primary, size: 24)
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 24)
                           : Container(
                               width: 24,
                               height: 24,
@@ -399,7 +573,8 @@ class _LutGrid extends StatelessWidget {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(Icons.radio_button_unchecked,
-                                  color: Colors.white.withValues(alpha: 0.7), size: 24),
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  size: 24),
                             ),
                     ),
                   ),
@@ -411,7 +586,7 @@ class _LutGrid extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder(BuildContext context) {
+  Widget _buildPlaceholder(BuildContext context, LutItem item) {
     return Container(
       color: Theme.of(context).colorScheme.surfaceContainerHigh,
       child: Column(
@@ -420,25 +595,141 @@ class _LutGrid extends StatelessWidget {
           Icon(
             Icons.palette_outlined,
             size: 36,
-            color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+            color: Theme.of(context)
+                .colorScheme
+                .onSurfaceVariant
+                .withValues(alpha: 0.4),
           ),
           const SizedBox(height: 8),
-          Text(
-            items.isNotEmpty ? items.first.name : '',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              item.name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
     );
   }
 }
+
+// ── List view
+
+class _LutList extends StatelessWidget {
+  const _LutList({
+    required this.items,
+    required this.selectionMode,
+    required this.selectedUuids,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final List<LutItem> items;
+  final bool selectionMode;
+  final Set<String> selectedUuids;
+  final ValueChanged<LutItem> onTap;
+  final ValueChanged<LutItem> onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 80),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return _LutListTile(
+          item: item,
+          selected: selectedUuids.contains(item.uuid),
+          selectionMode: selectionMode,
+          onTap: onTap,
+          onLongPress: onLongPress,
+        );
+      },
+    );
+  }
+}
+
+// ── List tile
+
+class _LutListTile extends StatelessWidget {
+  const _LutListTile({
+    required this.item,
+    required this.selected,
+    required this.selectionMode,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final LutItem item;
+  final bool selected;
+  final bool selectionMode;
+  final ValueChanged<LutItem> onTap;
+  final ValueChanged<LutItem> onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final hasThumb = item.thumbnailPath != null &&
+        File(item.thumbnailPath!).existsSync();
+    final hasPreview = item.previewPath != null &&
+        File(item.previewPath!).existsSync();
+
+    return ListTile(
+      leading: SizedBox(
+        width: 48,
+        height: 48,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: hasThumb
+              ? Image.file(File(item.thumbnailPath!), fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _placeholder(colorScheme))
+              : hasPreview
+                  ? Image.file(File(item.previewPath!), fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _placeholder(colorScheme))
+                  : _placeholder(colorScheme),
+        ),
+      ),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(item.name,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          if (item.isFavorite)
+            const Icon(Icons.star, size: 14, color: Colors.amber),
+        ],
+      ),
+      subtitle: Text('${item.category} · ${item.lutSize}³'),
+      trailing: selectionMode
+          ? Checkbox(
+              value: selected,
+              onChanged: (_) => onTap(item),
+            )
+          : null,
+      selected: selectionMode && selected,
+      onTap: () => onTap(item),
+      onLongPress: () => onLongPress(item),
+    );
+  }
+
+  Widget _placeholder(ColorScheme colorScheme) {
+    return Container(
+      color: colorScheme.surfaceContainerHigh,
+      child: Icon(Icons.palette_outlined,
+          size: 24, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4)),
+    );
+  }
+}
+
+// ── Empty state
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.onImport});

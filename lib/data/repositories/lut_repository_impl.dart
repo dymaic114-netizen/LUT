@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:camera_param_carrier/data/datasources/lut_datasource.dart';
 import 'package:camera_param_carrier/data/models/lut_item_isar.dart';
 import 'package:camera_param_carrier/data/services/lut_parser.dart';
-import 'package:camera_param_carrier/data/services/lut_thumbnail_generator.dart';
 import 'package:camera_param_carrier/domain/models/lut_item.dart';
 import 'package:camera_param_carrier/domain/repositories/lut_repository.dart';
 import 'package:isar/isar.dart';
@@ -19,11 +18,13 @@ class LutRepositoryImpl implements LutRepository {
   Future<List<LutItem>> queryLuts({
     String? category,
     String? tag,
+    String? keyword,
     bool? favorite,
   }) async {
     final results = await _lutDs.query(
       category: category,
       tag: tag,
+      keyword: keyword,
       favorite: favorite,
     );
     return results.map((e) => e.toDomain()).toList();
@@ -50,7 +51,8 @@ class LutRepositoryImpl implements LutRepository {
     final targetPath = '${lutsDir.path}/${uuid}_$fileName';
     await File(filePath).copy(targetPath);
 
-    final name = metadata.name ?? fileName.replaceAll(RegExp(r'\.cube$', caseSensitive: false), '');
+    final name = metadata.name ??
+        fileName.replaceAll(RegExp(r'\.cube$', caseSensitive: false), '');
     final now = DateTime.now();
 
     final item = LutItem(
@@ -64,6 +66,7 @@ class LutRepositoryImpl implements LutRepository {
       category: category ?? '未分类',
       tags: [],
       isFavorite: false,
+      sourceType: 'imported',
       createdAt: now,
       updatedAt: now,
     );
@@ -74,7 +77,8 @@ class LutRepositoryImpl implements LutRepository {
 
   @override
   Future<void> update(LutItem item) async {
-    await _lutDs.put(LutItemIsarX.fromDomain(item.copyWith(updatedAt: DateTime.now())));
+    await _lutDs
+        .put(LutItemIsarX.fromDomain(item.copyWith(updatedAt: DateTime.now())));
   }
 
   @override
@@ -85,6 +89,7 @@ class LutRepositoryImpl implements LutRepository {
 
     await _deleteFile(item.cubeFilePath);
     await _deleteFile(item.previewPath);
+    await _deleteFile(item.thumbnailPath);
     await _lutDs.deleteById(item.id);
   }
 
@@ -100,14 +105,19 @@ class LutRepositoryImpl implements LutRepository {
     final item = await getByUuid(uuid);
     if (item == null) throw Exception('LUT not found: $uuid');
 
-    final previewPath = await LutThumbnailGenerator.generate(
-      cubeFilePath: item.cubeFilePath,
-      sampleImagePath: sampleImagePath,
-      uuid: uuid,
-    );
+    // Copy reference image to app directory — real-time shader renders LUT effect
+    final dir = await getApplicationDocumentsDirectory();
+    final previewsDir = Directory('${dir.path}/lut_previews');
+    if (!previewsDir.existsSync()) {
+      await previewsDir.create(recursive: true);
+    }
 
-    await update(item.copyWith(previewPath: previewPath));
-    return previewPath;
+    final ext = sampleImagePath.split('.').last;
+    final targetPath = '${previewsDir.path}/${uuid}.$ext';
+    await File(sampleImagePath).copy(targetPath);
+
+    await update(item.copyWith(previewPath: targetPath));
+    return targetPath;
   }
 
   @override

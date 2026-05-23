@@ -1,4 +1,0 @@
-enum PresetType {
-  manual,
-  style,
-}

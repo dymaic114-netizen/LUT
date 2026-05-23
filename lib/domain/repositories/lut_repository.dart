@@ -4,6 +4,7 @@ abstract class LutRepository {
   Future<List<LutItem>> queryLuts({
     String? category,
     String? tag,
+    String? keyword,
     bool? favorite,
   });
 

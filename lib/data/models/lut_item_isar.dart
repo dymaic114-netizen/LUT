@@ -18,9 +18,13 @@ class LutItemIsar {
 
   String? description;
 
+  String? suitableScenarios;
+
   late String cubeFilePath;
 
   String? previewPath;
+
+  String? thumbnailPath;
 
   late int lutSize;
 
@@ -29,6 +33,8 @@ class LutItemIsar {
   List<String> tags = [];
 
   bool isFavorite = false;
+
+  late String sourceType;
 
   late DateTime createdAt;
 
@@ -42,12 +48,15 @@ extension LutItemIsarX on LutItemIsar {
         name: name,
         author: author,
         description: description,
+        suitableScenarios: suitableScenarios,
         cubeFilePath: cubeFilePath,
         previewPath: previewPath,
+        thumbnailPath: thumbnailPath,
         lutSize: lutSize,
         category: category,
         tags: tags,
         isFavorite: isFavorite,
+        sourceType: sourceType,
         createdAt: createdAt,
         updatedAt: updatedAt,
       );
@@ -58,12 +67,15 @@ extension LutItemIsarX on LutItemIsar {
     ..name = item.name
     ..author = item.author
     ..description = item.description
+    ..suitableScenarios = item.suitableScenarios
     ..cubeFilePath = item.cubeFilePath
     ..previewPath = item.previewPath
+    ..thumbnailPath = item.thumbnailPath
     ..lutSize = item.lutSize
     ..category = item.category
     ..tags = item.tags
     ..isFavorite = item.isFavorite
+    ..sourceType = item.sourceType
     ..createdAt = item.createdAt
     ..updatedAt = item.updatedAt;
 }

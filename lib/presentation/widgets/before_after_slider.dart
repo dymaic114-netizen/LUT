@@ -1,136 +1,149 @@
 import 'package:flutter/material.dart';
 
+/// Before/After comparison slider.
+///
+/// Container width = parent width, height = width * imageHeight/imageWidth.
+/// Both children fill the exact same rectangle via Positioned.fill.
+/// beforeWidget (left) is clipped via ClipRect at percentage position.
+/// afterWidget (right) fills full area underneath.
 class BeforeAfterSlider extends StatefulWidget {
   const BeforeAfterSlider({
     super.key,
     required this.beforeWidget,
     required this.afterWidget,
-    this.height = 240,
+    required this.imageWidth,
+    required this.imageHeight,
   });
 
   final Widget beforeWidget;
   final Widget afterWidget;
-  final double height;
+  final int imageWidth;
+  final int imageHeight;
 
   @override
   State<BeforeAfterSlider> createState() => _BeforeAfterSliderState();
 }
 
 class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
-  double _sliderPosition = 0.5;
+  double _position = 0.5; // 0.0 (far left) to 1.0 (far right)
+  double? _dragStartGlobalX;
+  double? _dragStartPosition;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final clipWidth = width * _sliderPosition;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final containerWidth = constraints.maxWidth;
+        final containerHeight =
+            containerWidth * widget.imageHeight / widget.imageWidth;
 
-          return Stack(
-            children: [
-              // After (full)
-              SizedBox(
-                width: width,
-                height: widget.height,
-                child: widget.afterWidget,
-              ),
-              // Before (clipped)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ClipRect(
-                  clipper: _LeftClipper(clipWidth),
-                  child: SizedBox(
-                    width: width,
-                    height: widget.height,
+        return SizedBox(
+          width: containerWidth,
+          height: containerHeight,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) {
+              _dragStartGlobalX = d.globalPosition.dx;
+              _dragStartPosition = _position;
+            },
+            onHorizontalDragUpdate: (d) {
+              final startGlobalX = _dragStartGlobalX;
+              final startPos = _dragStartPosition;
+              if (startGlobalX == null || startPos == null) return;
+              final dx = d.globalPosition.dx - startGlobalX;
+              setState(() {
+                _position = (startPos + dx / containerWidth).clamp(0.02, 0.98);
+              });
+            },
+            onHorizontalDragEnd: (_) {
+              _dragStartGlobalX = null;
+              _dragStartPosition = null;
+            },
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                // After — fills entire area (right side, LUT applied)
+                Positioned.fill(child: widget.afterWidget),
+
+                // Before — clipped from left (left side, original)
+                Positioned.fill(
+                  child: ClipRect(
+                    clipper: _LeftClipper(clipWidth: containerWidth * _position),
                     child: widget.beforeWidget,
                   ),
                 ),
-              ),
-              // Slider line
-              Positioned(
-                left: clipWidth - 1,
-                top: 0,
-                bottom: 0,
-                child: Container(width: 2, color: Colors.white),
-              ),
-              // Slider handle
-              Positioned(
-                left: clipWidth - 16,
-                top: (widget.height - 32) / 2,
-                child: GestureDetector(
-                  onHorizontalDragUpdate: (details) {
-                    setState(() {
-                      _sliderPosition =
-                          ((_sliderPosition * width + details.delta.dx) / width)
-                              .clamp(0.05, 0.95);
-                    });
-                  },
+
+                // Slider line
+                Positioned(
+                  left: containerWidth * _position - 1,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(width: 2, color: Colors.white),
+                ),
+
+                // Handle
+                Positioned(
+                  left: containerWidth * _position - 18,
+                  top: (containerHeight - 36) / 2,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 4,
+                          color: Colors.black.withValues(alpha: 0.4),
+                          blurRadius: 8,
+                          spreadRadius: 1,
                         ),
                       ],
                     ),
                     child: const Icon(Icons.compare_arrows,
-                        size: 18, color: Colors.black54),
+                        size: 20, color: Colors.black54),
                   ),
                 ),
-              ),
-              // Labels
-              Positioned(
-                left: 8,
-                top: 8,
-                child: _LabelChip(label: '原始'),
-              ),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: _LabelChip(label: 'LUT'),
-              ),
-            ],
-          );
-        },
-      ),
+
+                // Labels
+                if (_position > 0.15)
+                  const Positioned(left: 8, top: 8, child: _Label('原始')),
+                if (_position < 0.85)
+                  const Positioned(right: 8, top: 8, child: _Label('LUT')),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _LabelChip extends StatelessWidget {
-  const _LabelChip({required this.label});
-
-  final String label;
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black54,
+        color: Colors.black.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(label,
+      child: Text(text,
           style: const TextStyle(color: Colors.white, fontSize: 11)),
     );
   }
 }
 
+/// Clips from left edge to clipWidth.
 class _LeftClipper extends CustomClipper<Rect> {
-  _LeftClipper(this.width);
-  final double width;
+  _LeftClipper({required this.clipWidth});
+  final double clipWidth;
 
   @override
-  Rect getClip(Size size) => Rect.fromLTWH(0, 0, width, size.height);
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, clipWidth, size.height);
 
   @override
-  bool shouldReclip(covariant _LeftClipper oldClipper) =>
-      oldClipper.width != width;
+  bool shouldReclip(covariant _LeftClipper old) => old.clipWidth != clipWidth;
 }

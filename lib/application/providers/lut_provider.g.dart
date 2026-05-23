@@ -198,7 +198,7 @@ class _LutDetailProviderElement
   String get uuid => (origin as LutDetailProvider).uuid;
 }
 
-String _$lutImportHash() => r'30a2fd9557c5ffc776274fa28708f79cdc0d279e';
+String _$lutImportHash() => r'600842b3f299f8b0a54dad83e3caeea86f82eb4f';
 
 /// See also [LutImport].
 @ProviderFor(LutImport)
@@ -213,7 +213,7 @@ final lutImportProvider =
 );
 
 typedef _$LutImport = AutoDisposeAsyncNotifier<void>;
-String _$lutExportHash() => r'65a289d903205debb6a1a3a5575f2e79029ba569';
+String _$lutExportHash() => r'60aa939836d5d423a2abb089c76a8d4835cb25f4';
 
 /// See also [LutExport].
 @ProviderFor(LutExport)

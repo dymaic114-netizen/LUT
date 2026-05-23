@@ -62,18 +62,33 @@ const LutItemIsarSchema = CollectionSchema(
       name: r'previewPath',
       type: IsarType.string,
     ),
-    r'tags': PropertySchema(
+    r'sourceType': PropertySchema(
       id: 9,
+      name: r'sourceType',
+      type: IsarType.string,
+    ),
+    r'suitableScenarios': PropertySchema(
+      id: 10,
+      name: r'suitableScenarios',
+      type: IsarType.string,
+    ),
+    r'tags': PropertySchema(
+      id: 11,
       name: r'tags',
       type: IsarType.stringList,
     ),
+    r'thumbnailPath': PropertySchema(
+      id: 12,
+      name: r'thumbnailPath',
+      type: IsarType.string,
+    ),
     r'updatedAt': PropertySchema(
-      id: 10,
+      id: 13,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
     r'uuid': PropertySchema(
-      id: 11,
+      id: 14,
       name: r'uuid',
       type: IsarType.string,
     )
@@ -133,11 +148,24 @@ int _lutItemIsarEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  bytesCount += 3 + object.sourceType.length * 3;
+  {
+    final value = object.suitableScenarios;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.tags.length * 3;
   {
     for (var i = 0; i < object.tags.length; i++) {
       final value = object.tags[i];
       bytesCount += value.length * 3;
+    }
+  }
+  {
+    final value = object.thumbnailPath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
     }
   }
   bytesCount += 3 + object.uuid.length * 3;
@@ -159,9 +187,12 @@ void _lutItemIsarSerialize(
   writer.writeLong(offsets[6], object.lutSize);
   writer.writeString(offsets[7], object.name);
   writer.writeString(offsets[8], object.previewPath);
-  writer.writeStringList(offsets[9], object.tags);
-  writer.writeDateTime(offsets[10], object.updatedAt);
-  writer.writeString(offsets[11], object.uuid);
+  writer.writeString(offsets[9], object.sourceType);
+  writer.writeString(offsets[10], object.suitableScenarios);
+  writer.writeStringList(offsets[11], object.tags);
+  writer.writeString(offsets[12], object.thumbnailPath);
+  writer.writeDateTime(offsets[13], object.updatedAt);
+  writer.writeString(offsets[14], object.uuid);
 }
 
 LutItemIsar _lutItemIsarDeserialize(
@@ -181,9 +212,12 @@ LutItemIsar _lutItemIsarDeserialize(
   object.lutSize = reader.readLong(offsets[6]);
   object.name = reader.readString(offsets[7]);
   object.previewPath = reader.readStringOrNull(offsets[8]);
-  object.tags = reader.readStringList(offsets[9]) ?? [];
-  object.updatedAt = reader.readDateTime(offsets[10]);
-  object.uuid = reader.readString(offsets[11]);
+  object.sourceType = reader.readString(offsets[9]);
+  object.suitableScenarios = reader.readStringOrNull(offsets[10]);
+  object.tags = reader.readStringList(offsets[11]) ?? [];
+  object.thumbnailPath = reader.readStringOrNull(offsets[12]);
+  object.updatedAt = reader.readDateTime(offsets[13]);
+  object.uuid = reader.readString(offsets[14]);
   return object;
 }
 
@@ -213,10 +247,16 @@ P _lutItemIsarDeserializeProp<P>(
     case 8:
       return (reader.readStringOrNull(offset)) as P;
     case 9:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readString(offset)) as P;
     case 10:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 11:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 12:
+      return (reader.readStringOrNull(offset)) as P;
+    case 13:
+      return (reader.readDateTime(offset)) as P;
+    case 14:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1451,6 +1491,296 @@ extension LutItemIsarQueryFilter
   }
 
   QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'sourceType',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'sourceType',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'sourceType',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'sourceType',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      sourceTypeIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'sourceType',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'suitableScenarios',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'suitableScenarios',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'suitableScenarios',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'suitableScenarios',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'suitableScenarios',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'suitableScenarios',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      suitableScenariosIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'suitableScenarios',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
       tagsElementEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -1671,6 +2001,160 @@ extension LutItemIsarQueryFilter
         upper,
         includeUpper,
       );
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'thumbnailPath',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'thumbnailPath',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'thumbnailPath',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'thumbnailPath',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'thumbnailPath',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'thumbnailPath',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterFilterCondition>
+      thumbnailPathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'thumbnailPath',
+        value: '',
+      ));
     });
   }
 
@@ -1979,6 +2463,45 @@ extension LutItemIsarQuerySortBy
     });
   }
 
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> sortBySourceType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> sortBySourceTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      sortBySuitableScenarios() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'suitableScenarios', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      sortBySuitableScenariosDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'suitableScenarios', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> sortByThumbnailPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnailPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      sortByThumbnailPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnailPath', Sort.desc);
+    });
+  }
+
   QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> sortByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatedAt', Sort.asc);
@@ -2127,6 +2650,45 @@ extension LutItemIsarQuerySortThenBy
     });
   }
 
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> thenBySourceType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> thenBySourceTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      thenBySuitableScenarios() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'suitableScenarios', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      thenBySuitableScenariosDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'suitableScenarios', Sort.desc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> thenByThumbnailPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnailPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy>
+      thenByThumbnailPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnailPath', Sort.desc);
+    });
+  }
+
   QueryBuilder<LutItemIsar, LutItemIsar, QAfterSortBy> thenByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'updatedAt', Sort.asc);
@@ -2214,9 +2776,32 @@ extension LutItemIsarQueryWhereDistinct
     });
   }
 
+  QueryBuilder<LutItemIsar, LutItemIsar, QDistinct> distinctBySourceType(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sourceType', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QDistinct> distinctBySuitableScenarios(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'suitableScenarios',
+          caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<LutItemIsar, LutItemIsar, QDistinct> distinctByTags() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'tags');
+    });
+  }
+
+  QueryBuilder<LutItemIsar, LutItemIsar, QDistinct> distinctByThumbnailPath(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'thumbnailPath',
+          caseSensitive: caseSensitive);
     });
   }
 
@@ -2296,9 +2881,28 @@ extension LutItemIsarQueryProperty
     });
   }
 
+  QueryBuilder<LutItemIsar, String, QQueryOperations> sourceTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sourceType');
+    });
+  }
+
+  QueryBuilder<LutItemIsar, String?, QQueryOperations>
+      suitableScenariosProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'suitableScenarios');
+    });
+  }
+
   QueryBuilder<LutItemIsar, List<String>, QQueryOperations> tagsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'tags');
+    });
+  }
+
+  QueryBuilder<LutItemIsar, String?, QQueryOperations> thumbnailPathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'thumbnailPath');
     });
   }
 

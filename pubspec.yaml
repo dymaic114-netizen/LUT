@@ -1,5 +1,5 @@
 name: camera_param_carrier
-description: "摄影参数搬运工 — 跨平台摄影参数管理与预设工具"
+description: "LUT Library — 开源 LUT 管理与预览工具"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -20,21 +20,14 @@ dependencies:
   isar: ^3.1.0
   isar_flutter_libs: ^3.1.0
 
-  native_exif: ^0.7.0
   image_picker: ^1.1.0
   path_provider: ^2.1.0
   share_plus: ^10.0.0
   uuid: ^4.5.0
   archive: ^4.0.0
+  file_picker: ^8.0.0
 
   freezed_annotation: ^2.4.0
-
-  firebase_core: ^3.6.0
-  firebase_crashlytics: ^4.1.0
-  shared_preferences: ^2.3.0
-  file_picker: ^8.0.0
-  google_mlkit_text_recognition: ^0.14.0
-  flutter_staggered_grid_view: ^0.7.0
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +42,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/images/
 
   shaders:
     - shaders/lut_preview.frag

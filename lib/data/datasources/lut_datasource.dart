@@ -10,6 +10,7 @@ class LutDataSource {
   Future<List<LutItemIsar>> query({
     String? category,
     String? tag,
+    String? keyword,
     bool? favorite,
   }) async {
     try {
@@ -22,6 +23,14 @@ class LutDataSource {
         if (category != null && item.category != category) return false;
         if (tag != null && !item.tags.contains(tag)) return false;
         if (favorite == true && !item.isFavorite) return false;
+        if (keyword != null && keyword.isNotEmpty) {
+          final q = keyword.toLowerCase();
+          final matches = item.name.toLowerCase().contains(q) ||
+              (item.author?.toLowerCase().contains(q) ?? false) ||
+              (item.description?.toLowerCase().contains(q) ?? false) ||
+              item.tags.any((t) => t.toLowerCase().contains(q));
+          if (!matches) return false;
+        }
         return true;
       }).toList();
     } catch (e) {

@@ -40,7 +40,7 @@ class LutExportService {
     archive.addFile(ArchiveFile('$name/README.txt', readmeBytes.length, readmeBytes));
 
     final zipBytes = ZipEncoder().encode(archive);
-    if (zipBytes == null) throw Exception('ZIP encoding failed');
+    if (zipBytes.isEmpty) throw Exception('ZIP encoding failed');
 
     final tempDir = await getTemporaryDirectory();
     final targetPath = '${tempDir.path}/$name.zip';
