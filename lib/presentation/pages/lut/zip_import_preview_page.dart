@@ -3,6 +3,7 @@ import 'package:camera_param_carrier/domain/models/zip_preview_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ZipImportPreviewPage extends ConsumerStatefulWidget {
   const ZipImportPreviewPage({
@@ -80,10 +81,12 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
     final newCategory = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('修改分类'),
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: Text('修改分类', style: Theme.of(ctx).textTheme.titleLarge),
         content: TextField(
           controller: controller,
           autofocus: true,
+          style: GoogleFonts.dmSans(fontSize: 16, color: const Color(0xFFFAFAF5)),
           decoration: const InputDecoration(hintText: '分类名称'),
         ),
         actions: [
@@ -91,8 +94,9 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('取消'),
           ),
-          FilledButton(
+          TextButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF6B00)),
             child: const Text('确定'),
           ),
         ],
@@ -115,10 +119,13 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
     final newCategory = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('修改 "${entry.fileName}" 的分类'),
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: Text('修改 "${entry.fileName}" 的分类',
+            style: GoogleFonts.dmSans(fontSize: 16, color: const Color(0xFFFAFAF5))),
         content: TextField(
           controller: controller,
           autofocus: true,
+          style: GoogleFonts.dmSans(fontSize: 16, color: const Color(0xFFFAFAF5)),
           decoration: const InputDecoration(hintText: '分类名称'),
         ),
         actions: [
@@ -126,8 +133,9 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('取消'),
           ),
-          FilledButton(
+          TextButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF6B00)),
             child: const Text('确定'),
           ),
         ],
@@ -143,38 +151,58 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final zipName =
         widget.zipPath.split('/').last.replaceAll(RegExp(r'\.zip$'), '');
 
     return PopScope(
       canPop: !_importing,
       child: Scaffold(
+        backgroundColor: const Color(0xFF0D0D0D),
         appBar: AppBar(
-          title: const Text('ZIP 导入预览'),
+          backgroundColor: const Color(0xFF0D0D0D),
+          title: const Text('ZIP 导入'),
           actions: [
             if (_entries != null && !_importing)
-              FilledButton(
-                onPressed: _entries!.any((e) => e.selected) ? _doImport : null,
-                child: Text(
-                    '导入 (${_entries!.where((e) => e.selected).length})'),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilledButton(
+                  onPressed: _entries!.any((e) => e.selected) ? _doImport : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF6B00),
+                    disabledBackgroundColor: const Color(0xFF242424),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  ),
+                  child: Text(
+                    '导入 (${_entries!.where((e) => e.selected).length})',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(
+                child: CircularProgressIndicator(
+                    color: Color(0xFFFF6B00), strokeWidth: 2))
             : _entries == null || _entries!.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.inbox_outlined, size: 48,
-                            color: colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.5)),
+                        Icon(Icons.inbox_outlined, size: 40,
+                            color: const Color(0xFF8E8E93).withValues(alpha: 0.4)),
                         const SizedBox(height: 12),
                         Text('ZIP 中未找到 .cube 文件',
-                            style: theme.textTheme.titleMedium),
+                            style: GoogleFonts.dmSans(
+                              fontSize: 15,
+                              color: const Color(0xFF8E8E93),
+                            )),
                       ],
                     ),
                   )
@@ -183,9 +211,11 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(),
+                            CircularProgressIndicator(
+                                color: Color(0xFFFF6B00), strokeWidth: 2),
                             SizedBox(height: 16),
-                            Text('正在导入...'),
+                            Text('正在导入…',
+                                style: TextStyle(color: Color(0xFFAEAEB2))),
                           ],
                         ),
                       )
@@ -195,121 +225,167 @@ class _ZipImportPreviewPageState extends ConsumerState<ZipImportPreviewPage> {
   }
 
   Widget _buildList(BuildContext context, String zipName) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    // 按分类分组
     final grouped = <String, List<ZipPreviewEntry>>{};
     for (final entry in _entries!) {
       grouped.putIfAbsent(entry.userCategory, () => []).add(entry);
     }
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: 40),
       children: [
-        // ZIP 信息
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Row(
             children: [
-              Icon(Icons.archive_outlined,
-                  size: 20, color: colorScheme.primary),
+              const Icon(Icons.archive_outlined,
+                  size: 18, color: Color(0xFFFF6B00)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(zipName,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    style: GoogleFonts.dmSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFFFAFAF5),
                     )),
               ),
-              Text('${_entries!.length} 个 .cube 文件',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+              Text('${_entries!.length} 个 .cube',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 12,
+                    color: const Color(0xFF8E8E93),
                   )),
             ],
           ),
         ),
-        const Divider(indent: 16, endIndent: 16),
-
-        // 分类分组
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Divider(height: 0.5, thickness: 0.5),
+        ),
         for (final category in grouped.keys) ...[
-          // 分组标题
-          InkWell(
+          GestureDetector(
             onTap: () => _editCategory(category),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 4),
               child: Row(
                 children: [
                   GestureDetector(
                     onTap: () => _toggleGroup(category),
-                    child: Icon(
-                      grouped[category]!.every((e) => e.selected)
-                          ? Icons.check_box
-                          : Icons.indeterminate_check_box_outlined,
-                      size: 20,
-                      color: colorScheme.primary,
+                    child: _Checkbox(
+                      checked: grouped[category]!.every((e) => e.selected),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(category,
-                        style: theme.textTheme.titleSmall?.copyWith(
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
+                          color: const Color(0xFFAEAEB2),
                         )),
                   ),
                   Text('${grouped[category]!.length}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      style: GoogleFonts.dmSans(
+                        fontSize: 12,
+                        color: const Color(0xFF8E8E93),
                       )),
                   const SizedBox(width: 4),
-                  Icon(Icons.edit_outlined,
-                      size: 14, color: colorScheme.onSurfaceVariant),
+                  const Icon(Icons.edit_outlined,
+                      size: 14, color: Color(0xFF8E8E93)),
                 ],
               ),
             ),
           ),
-          // 条目列表
           for (final entry in grouped[category]!)
-            _buildEntryItem(context, entry),
+            _EntryItem(
+              entry: entry,
+              onToggle: () => _toggleEntry(_entries!.indexOf(entry)),
+              onEditCategory: () => _editEntryCategory(entry),
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: Divider(height: 0.5, thickness: 0.5),
+          ),
         ],
       ],
     );
   }
+}
 
-  Widget _buildEntryItem(BuildContext context, ZipPreviewEntry entry) {
-    final theme = Theme.of(context);
-    final index = _entries!.indexOf(entry);
+class _Checkbox extends StatelessWidget {
+  const _Checkbox({required this.checked});
+  final bool checked;
 
-    return ListTile(
-      dense: true,
-      leading: GestureDetector(
-        onTap: () => _toggleEntry(index),
-        child: Icon(
-          entry.selected
-              ? Icons.check_box
-              : Icons.check_box_outline_blank,
-          size: 20,
-          color: entry.selected
-              ? Theme.of(context).colorScheme.primary
-              : null,
+  @override
+  Widget build(BuildContext context) {
+    if (checked) {
+      return Container(
+        width: 18,
+        height: 18,
+        decoration: const BoxDecoration(
+          color: Color(0xFFFF6B00),
+          borderRadius: BorderRadius.all(Radius.circular(4)),
         ),
+        child: const Icon(Icons.check_rounded, size: 12, color: Color(0xFFFAFAF5)),
+      );
+    }
+    return Container(
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        border: Border.all(color: const Color(0xFF8E8E93).withValues(alpha: 0.4), width: 1.5),
       ),
-      title: Text(
-        entry.fileName.replaceAll(RegExp(r'\.cube$', caseSensitive: false), ''),
-        style: theme.textTheme.bodyMedium,
-      ),
-      trailing: GestureDetector(
-        onTap: () => _editEntryCategory(entry),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(4),
+    );
+  }
+}
+
+class _EntryItem extends StatelessWidget {
+  const _EntryItem({
+    required this.entry,
+    required this.onToggle,
+    required this.onEditCategory,
+  });
+
+  final ZipPreviewEntry entry;
+  final VoidCallback onToggle;
+  final VoidCallback onEditCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = entry.fileName.replaceAll(RegExp(r'\.cube$', caseSensitive: false), '');
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+      child: Row(
+        children: [
+          GestureDetector(onTap: onToggle, child: _Checkbox(checked: entry.selected)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.dmSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: const Color(0xFFFAFAF5),
+                )),
           ),
-          child: Text(entry.userCategory,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              )),
-        ),
+          GestureDetector(
+            onTap: onEditCategory,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF242424),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(entry.userCategory,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF8E8E93),
+                  )),
+            ),
+          ),
+        ],
       ),
     );
   }

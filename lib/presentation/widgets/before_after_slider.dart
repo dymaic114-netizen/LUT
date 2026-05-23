@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Before/After comparison slider.
+/// Before/After comparison slider — Xiaomi SU7 precision aesthetic.
 ///
-/// Container width = parent width, height = width * imageHeight/imageWidth.
-/// Both children fill the exact same rectangle via Positioned.fill.
-/// beforeWidget (left) is clipped via ClipRect at percentage position.
-/// afterWidget (right) fills full area underneath.
+/// Thin vertical line + small pill handle. No labels cluttering the image.
+/// Percentage-based drag tracking for smooth, precise movement.
 class BeforeAfterSlider extends StatefulWidget {
   const BeforeAfterSlider({
     super.key,
@@ -25,7 +23,7 @@ class BeforeAfterSlider extends StatefulWidget {
 }
 
 class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
-  double _position = 0.5; // 0.0 (far left) to 1.0 (far right)
+  double _position = 0.5;
   double? _dragStartGlobalX;
   double? _dragStartPosition;
 
@@ -33,13 +31,12 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final containerWidth = constraints.maxWidth;
-        final containerHeight =
-            containerWidth * widget.imageHeight / widget.imageWidth;
+        final w = constraints.maxWidth;
+        final h = w * widget.imageHeight / widget.imageWidth;
 
         return SizedBox(
-          width: containerWidth,
-          height: containerHeight,
+          width: w,
+          height: h,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (d) {
@@ -47,12 +44,12 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
               _dragStartPosition = _position;
             },
             onHorizontalDragUpdate: (d) {
-              final startGlobalX = _dragStartGlobalX;
+              final startX = _dragStartGlobalX;
               final startPos = _dragStartPosition;
-              if (startGlobalX == null || startPos == null) return;
-              final dx = d.globalPosition.dx - startGlobalX;
+              if (startX == null || startPos == null) return;
+              final dx = d.globalPosition.dx - startX;
               setState(() {
-                _position = (startPos + dx / containerWidth).clamp(0.02, 0.98);
+                _position = (startPos + dx / w).clamp(0.02, 0.98);
               });
             },
             onHorizontalDragEnd: (_) {
@@ -62,76 +59,55 @@ class _BeforeAfterSliderState extends State<BeforeAfterSlider> {
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
-                // After — fills entire area (right side, LUT applied)
+                // After — full (LUT applied)
                 Positioned.fill(child: widget.afterWidget),
 
-                // Before — clipped from left (left side, original)
+                // Before — clipped from left (original)
                 Positioned.fill(
                   child: ClipRect(
-                    clipper: _LeftClipper(clipWidth: containerWidth * _position),
+                    clipper: _LeftClipper(clipWidth: w * _position),
                     child: widget.beforeWidget,
                   ),
                 ),
 
-                // Slider line
+                // Slider line — ultra thin
                 Positioned(
-                  left: containerWidth * _position - 1,
+                  left: w * _position - 0.5,
                   top: 0,
                   bottom: 0,
-                  child: Container(width: 2, color: Colors.white),
+                  child: Container(width: 1, color: const Color(0xCCFAFAF5)),
                 ),
 
-                // Handle
+                // Handle — small precise pill
                 Positioned(
-                  left: containerWidth * _position - 18,
-                  top: (containerHeight - 36) / 2,
+                  left: w * _position - 16,
+                  top: (h - 32) / 2,
                   child: Container(
-                    width: 36,
-                    height: 36,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                      color: const Color(0xE6FAFAF5),
+                      borderRadius: BorderRadius.circular(10),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.4),
+                          color: Colors.black.withValues(alpha: 0.5),
                           blurRadius: 8,
-                          spreadRadius: 1,
+                          spreadRadius: 0,
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.compare_arrows,
-                        size: 20, color: Colors.black54),
+                    child: const Icon(
+                      Icons.compare_arrows_rounded,
+                      size: 16,
+                      color: Color(0xFF1A1A1A),
+                    ),
                   ),
                 ),
-
-                // Labels
-                if (_position > 0.15)
-                  const Positioned(left: 8, top: 8, child: _Label('原始')),
-                if (_position < 0.85)
-                  const Positioned(right: 8, top: 8, child: _Label('LUT')),
               ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(text,
-          style: const TextStyle(color: Colors.white, fontSize: 11)),
     );
   }
 }
